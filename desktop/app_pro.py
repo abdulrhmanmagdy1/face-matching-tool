@@ -12,6 +12,7 @@ from datetime import datetime
 from tkinter import filedialog
 
 import customtkinter as ctk
+import cv2
 from PIL import Image, ImageDraw
 
 from app_basic import (
@@ -64,8 +65,10 @@ def dashed_frame(size, dash=8, inset=10):
 
 
 class ProPanel(FacePanel):
-    def __init__(self, master, title, index, on_select):
+    def __init__(self, master, title, index, on_select, on_camera):
         super().__init__(master, title, index, on_select)
+        self.camera_btn = make_button(self, "Use camera", on_camera, height=24)
+        self.camera_btn.pack(after=self.button, pady=(4, 0))
         self.placeholder = ctk.CTkImage(dashed_frame(PREVIEW_SIZE), size=PREVIEW_SIZE)
         self.preview.configure(cursor="hand2", compound="center")
         self.preview.bind("<Button-1>", lambda _: on_select())
@@ -83,7 +86,8 @@ class ProPanel(FacePanel):
 
 
 class ProApp(App):
-    Panel = ProPanel
+    def make_panel(self, i):
+        return ProPanel(self.row, f"Face {i}", i, lambda: self.select(i - 1), lambda: self.use_camera(i - 1))
 
     def build_card(self):
         super().build_card()
@@ -137,6 +141,8 @@ class ProApp(App):
 
     def update_compare_state(self):
         super().update_compare_state()
+        for p in self.panels:
+            set_secondary(p.camera_btn, not self.busy)
         set_secondary(self.new_btn, not self.busy and any(p.image is not None for p in self.panels))
         set_secondary(self.export_btn, not self.busy and self.last is not None)
 
@@ -159,6 +165,19 @@ class ProApp(App):
             self.detail.configure(text=f"Could not save the report: {message_of(exc)}", text_color=NO_MATCH_COLOR)
         finally:
             self.configure(cursor="")
+
+    def use_camera(self, i):
+        if self.busy:
+            return
+        from camera import take_snapshot  # imported on demand: the camera is optional
+        panel = self.panels[i]
+        frame = take_snapshot(self, f"{panel.title}: camera")
+        if frame is None:
+            return
+        full = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        panel.show(frame, full, f"Camera snapshot {datetime.now():%H:%M:%S}")
+        self.clear_result()
+        self.update_compare_state()
 
     def new_comparison(self):
         if self.busy:

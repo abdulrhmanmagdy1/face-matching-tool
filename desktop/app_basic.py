@@ -121,8 +121,6 @@ class FacePanel(ctk.CTkFrame):
 
 
 class App(ctk.CTk):
-    Panel = FacePanel
-
     def __init__(self):
         super().__init__()
         self.title(APP_NAME)
@@ -138,9 +136,7 @@ class App(ctk.CTk):
 
         self.row = ctk.CTkFrame(self, fg_color="transparent")
         self.row.pack(padx=20, pady=(10, 20))
-        self.panels = [
-            self.Panel(self.row, f"Face {i}", i, lambda i=i: self.select(i - 1)) for i in (1, 2)
-        ]
+        self.panels = [self.make_panel(i) for i in (1, 2)]
         for i, panel in enumerate(self.panels):
             panel.grid(row=0, column=i, padx=8, sticky="n")
         self.build_card()
@@ -153,6 +149,9 @@ class App(ctk.CTk):
         # tkinter's own minsize: winfo_req* is already in scaled pixels, customtkinter's would scale it twice.
         tkinter.Tk.minsize(self, self.winfo_reqwidth(), self.winfo_reqheight())
         self.load_models()
+
+    def make_panel(self, i):
+        return FacePanel(self.row, f"Face {i}", i, lambda: self.select(i - 1))
 
     def build_card(self):
         """Result card next to the faces; its size is fixed by the panels, so results never move the layout."""
