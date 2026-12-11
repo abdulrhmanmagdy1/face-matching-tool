@@ -282,7 +282,8 @@ class App(ctk.CTk):
             self.clear_result()
             self.update_compare_state()
             return
-        if not kept:  # with the previous image kept, both images and any result on screen are unchanged
+        # A result on screen still belongs to the kept images; any older message must not outlive this error.
+        if not (kept and self.sim_value.cget("text")):
             self.show_error(f"{panel.title}: {error}.")
         panel.set_error(short + (" — previous image kept" if kept else ""))
 
