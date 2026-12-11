@@ -11,6 +11,7 @@ const touchDevice = matchMedia("(pointer: coarse)").matches;
 const $ = (id) => document.getElementById(id);
 const faces = [1, 2].map(createFace);
 let busy = false;
+let pairVersion = 0;  // bumped whenever an image changes, so a late response for an old pair is ignored
 
 function createFace(index) {
   const node = $("face-template").content.firstElementChild.cloneNode(true);
@@ -36,6 +37,7 @@ function setImage(face, file) {
   img.onload = () => {
     if (face.url) URL.revokeObjectURL(face.url);
     Object.assign(face, { file, url, size: [img.naturalWidth, img.naturalHeight] });
+    pairVersion++;
     face.node.querySelector(".filename").textContent = file.name || "Camera photo";
     face.node.classList.remove("invalid");
     drawPreview(face, null);
@@ -86,7 +88,8 @@ async function openCamera(face) {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 } } });
   } catch {
-    face.node.querySelector(".capture").click();
+    // A file-picker click after an await is blocked by Safari and Firefox, so explain instead.
+    showError("Camera access was denied or no camera is available. Use Upload instead.");
     return;
   }
   const dialog = $("camera-dialog");
@@ -121,6 +124,7 @@ async function openCamera(face) {
 function updateCompare() {
   $("compare").disabled = busy || !faces.every((f) => f.file);
   $("compare").textContent = busy ? "Comparing…" : "Compare";
+  for (const el of document.querySelectorAll(".face input, .face .camera")) el.disabled = busy;
 }
 
 function formData() {
@@ -130,7 +134,12 @@ function formData() {
 }
 
 async function post(url) {
-  const res = await fetch(url, { method: "POST", body: formData() });
+  let res;
+  try {
+    res = await fetch(url, { method: "POST", body: formData() });
+  } catch {  // fetch rejects with TypeError only when the request never got a response
+    throw new Error("Could not reach the server.");
+  }
   if (res.ok) return res;
   const body = await res.json().catch(() => ({}));
   const err = new Error(body.message || `Request failed (${res.status}).`);
@@ -142,10 +151,12 @@ $("compare").addEventListener("click", async () => {
   busy = true;
   clearResult();
   updateCompare();
+  const version = pairVersion;
   try {
-    showResult(await (await post("/api/compare")).json());
+    const result = await (await post("/api/compare")).json();
+    if (version === pairVersion) showResult(result);
   } catch (err) {
-    showError(err.message, err.face);  // server messages already name the failing face
+    if (version === pairVersion) showError(err.message, err.face);  // server messages name the face
   } finally {
     busy = false;
     updateCompare();

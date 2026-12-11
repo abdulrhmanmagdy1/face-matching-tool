@@ -80,7 +80,7 @@ p { margin: 0; }
 .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
 .btn.secondary { background: #fff; color: var(--accent); }
 .btn.secondary:hover { background: var(--accent-tint); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled, label.btn:has(input:disabled) { opacity: .45; cursor: not-allowed; }
 .btn:focus-visible, label.btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .compare-row { display: flex; justify-content: center; margin: 20px 0; }
