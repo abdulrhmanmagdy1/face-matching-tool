@@ -24,8 +24,10 @@ def test_invalid_image(matcher, tmp_path):
     assert (err.value.code, err.value.index) == ("invalid_image", 2)
 
 
-def test_missing_file_and_bad_array(matcher):
-    for bad in (DATA / "missing.jpg", np.zeros((4, 4), np.float32)):
+def test_empty_missing_file_and_bad_array(matcher, tmp_path):
+    empty = tmp_path / "empty.jpg"
+    empty.touch()
+    for bad in (empty, DATA / "missing.jpg", np.zeros((4, 4), np.float32)):
         with pytest.raises(FaceError) as err:
             matcher.compare(bad, DATA / "obama_2009.jpg")
         assert (err.value.code, err.value.index) == ("invalid_image", 1)

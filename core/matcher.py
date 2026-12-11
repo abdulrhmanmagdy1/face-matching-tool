@@ -58,7 +58,7 @@ def load_image(image, index):
         try:
             # np.fromfile + imdecode handles non-ASCII paths on Windows, unlike cv2.imread.
             img = cv2.imdecode(np.fromfile(str(image), np.uint8), cv2.IMREAD_COLOR)
-        except OSError:
+        except (OSError, cv2.error):  # cv2.error: empty file
             img = None
     elif isinstance(image, np.ndarray) and image.size and image.dtype == np.uint8:
         if image.ndim == 2:
