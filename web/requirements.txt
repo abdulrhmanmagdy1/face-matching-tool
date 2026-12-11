@@ -1,0 +1,9 @@
+# Server-only dependencies (no GUI or packaging tools); used by the Docker image.
+onnxruntime>=1.17.0
+opencv-python-headless>=4.9.0
+numpy>=1.26.0
+pillow>=10.2.0
+reportlab>=4.1.0
+fastapi>=0.110.0
+uvicorn>=0.29.0
+python-multipart>=0.0.9

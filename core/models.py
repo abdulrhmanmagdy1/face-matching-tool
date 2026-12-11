@@ -5,11 +5,11 @@ When missing, the InsightFace "buffalo_l" pack is downloaded once and only the
 two files used here are extracted.
 """
 
+import contextlib
 import hashlib
 import http.client
 import os
 import sys
-import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -23,6 +23,11 @@ MODELS = {
     "det_10g.onnx": (16923827, "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91"),
     "w600k_r50.onnx": (174383860, "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"),
 }
+
+DOWNLOAD_FAILED = (
+    "Couldn't download the face models (~290 MB). Check your internet connection and try again."
+)
+DAMAGED = "The downloaded face models are damaged. Please try again."
 
 USER_CACHE = Path.home() / ".face-matching-tool" / "models"
 
@@ -64,39 +69,39 @@ def ensure_models(progress_cb=None):
 
 
 def _download(folder, progress_cb):
+    # Fixed partial paths: an interrupted download is overwritten next time instead of piling up.
+    pack = folder / ".buffalo_l.zip.part"
+    staged = {name: folder / f".{name}.part" for name in MODELS}
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=folder) as tmp:
-            pack = Path(tmp) / "pack.zip"
-            req = urllib.request.Request(PACK_URL, headers={"User-Agent": "face-matching-tool"})
-            with urllib.request.urlopen(req, timeout=60) as resp, open(pack, "wb") as out:
-                total = int(resp.headers.get("Content-Length") or 0)
-                done = 0
-                while chunk := resp.read(1 << 20):
-                    out.write(chunk)
-                    done += len(chunk)
-                    if progress_cb and total:
-                        progress_cb(min(done / total, 0.99))
-            with zipfile.ZipFile(pack) as zf:
-                for name, (size, sha) in MODELS.items():
-                    member = next(m for m in zf.namelist() if m.rsplit("/", 1)[-1] == name)
-                    if zf.getinfo(member).file_size != size:
-                        raise FaceError("model_missing", f"Downloaded model {name} has an unexpected size.")
-                    staged = Path(tmp) / name
-                    with zf.open(member) as src, open(staged, "wb") as dst:
-                        while chunk := src.read(1 << 20):
-                            dst.write(chunk)
-                    if staged.stat().st_size != size or _sha256(staged) != sha:
-                        raise FaceError("model_missing", f"Downloaded model {name} failed verification.")
-                    os.replace(staged, folder / name)
+        req = urllib.request.Request(PACK_URL, headers={"User-Agent": "face-matching-tool"})
+        with urllib.request.urlopen(req, timeout=60) as resp, open(pack, "wb") as out:
+            total = int(resp.headers.get("Content-Length") or 0)
+            done = 0
+            while chunk := resp.read(1 << 20):
+                out.write(chunk)
+                done += len(chunk)
+                if progress_cb and total:
+                    progress_cb(min(done / total, 0.99))
+        with zipfile.ZipFile(pack) as zf:
+            for name, (size, sha) in MODELS.items():
+                member = next(m for m in zf.namelist() if m.rsplit("/", 1)[-1] == name)
+                if zf.getinfo(member).file_size != size:
+                    raise FaceError("model_missing", DAMAGED, detail=f"{name}: unexpected size in archive")
+                with zf.open(member) as src, open(staged[name], "wb") as dst:
+                    while chunk := src.read(1 << 20):
+                        dst.write(chunk)
+                if staged[name].stat().st_size != size or _sha256(staged[name]) != sha:
+                    raise FaceError("model_missing", DAMAGED, detail=f"{name}: checksum mismatch")
+                os.replace(staged[name], folder / name)
     except FaceError:
         raise
     except (OSError, http.client.HTTPException, zipfile.BadZipFile, StopIteration) as exc:
-        raise FaceError(
-            "model_missing",
-            "Face models are missing and could not be downloaded. Check the internet "
-            f"connection, or place {', '.join(MODELS)} in {folder} ({exc}).",
-        ) from exc
+        raise FaceError("model_missing", DOWNLOAD_FAILED, detail=f"{exc} (models folder: {folder})") from exc
+    finally:
+        for path in (pack, *staged.values()):
+            with contextlib.suppress(OSError):  # e.g. a scanner holding the file on Windows
+                path.unlink(missing_ok=True)
 
 
 def _sha256(path):
