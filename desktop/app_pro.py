@@ -106,7 +106,7 @@ class ProApp(App):
             self.verdict.configure(text="✓ MATCH", text_color=MATCH_COLOR)
         else:
             self.verdict.configure(text="✕ NO MATCH", text_color=NO_MATCH_COLOR)
-        label, color = BANDS[confidence_band(r["similarity"])]
+        label, color = BANDS[confidence_band(r["similarity"], r["quality"])]
         self.band.configure(text=label, text_color=color)
         for panel, face in zip(self.panels, r["faces"]):
             img = draw_face(panel.full, face)
