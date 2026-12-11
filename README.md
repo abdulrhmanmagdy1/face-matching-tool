@@ -12,7 +12,7 @@ belong to the same person — **Match** or **No Match**.
   report, webcam capture
 
 ## Tech
-Python · InsightFace (ArcFace) on onnxruntime · customtkinter · OpenCV · Pillow
+Python · SCRFD + ArcFace (ONNX) on onnxruntime · customtkinter · OpenCV · Pillow
 
 ## Run from source
 ```bash
@@ -21,6 +21,13 @@ pip install -r requirements.txt
 python desktop/app_basic.py        # the core tool
 python desktop/app_pro.py          # the extended version
 ```
+
+On the first run from source, the face models (~290 MB, InsightFace
+`buffalo_l` pack) are downloaded once to `~/.face-matching-tool/models`.
+To use a local copy instead, set `FMT_MODELS_DIR` to a folder containing
+`det_10g.onnx` and `w600k_r50.onnx`. Prebuilt releases bundle the models.
+
+Run the tests with `pytest` (see `tests/README.md`).
 
 ## Download (prebuilt)
 See the latest [Releases](../../releases) for macOS (.dmg) and Windows (.exe),
@@ -33,6 +40,12 @@ A phone-friendly demo is in `web/` (FastAPI). See `web/README` once available.
 image -> face detection + landmarks -> align & crop -> ArcFace embedding ->
 cosine distance -> threshold -> decision. The models are pretrained; no training
 is required.
+
+## Model license
+The pretrained models (SCRFD detector and ArcFace recognizer from the
+[InsightFace model zoo](https://github.com/deepinsight/insightface)) are
+released for **non-commercial research purposes only**. The MIT license of
+this repository covers the source code, not the model weights.
 
 ## Project layout
 ```
