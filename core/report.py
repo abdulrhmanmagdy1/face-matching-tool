@@ -24,11 +24,15 @@ BANDS = {
     "inconclusive": ("Inconclusive — manual review recommended", AMBER),
     "low": ("Low similarity", RED),
 }
+MAX_EMBED_PX = 1000  # 300 dpi for the 240 pt image box
 MODELS = "Detector: SCRFD (det_10g)  ·  Recognizer: ArcFace ResNet-50 (w600k_r50)"
 
 
 def build_report(result, image1, image2, out_path):
-    """Write a one-page A4 PDF for a FaceMatcher.compare() result; return out_path."""
+    """Write a one-page A4 PDF for a FaceMatcher.compare() result; return out_path.
+
+    The SHA-256 of each input is computed when the report is built.
+    """
     images = [load_image(img, i) for i, img in enumerate((image1, image2), start=1)]
     hashes = [_sha256(src) for src in (image1, image2)]
     W, H = A4
@@ -43,7 +47,7 @@ def build_report(result, image1, image2, out_path):
     c.drawString(m, H - 50, "Face Comparison Report")
     c.setFillColor(MUTED)
     c.setFont("Helvetica", 9)
-    c.drawRightString(W - m, H - 50, datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"))
+    c.drawRightString(W - m, H - 50, datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S UTC%z"))
     _rule(c, m, H - 62, W - m)
 
     # Images with detections, and aligned crops
@@ -65,7 +69,7 @@ def build_report(result, image1, image2, out_path):
         c.drawString(x + 88, H - 394, f"Brightness {q['brightness']:.0f} · yaw ratio {q['yaw_ratio']:.2f}")
         warnings = q["warnings"] or ["No quality issues detected."]
         c.setFillColor(AMBER if q["warnings"] else GREEN)
-        for k, w in enumerate(warnings[:4]):
+        for k, w in enumerate(warnings):
             c.drawString(x, H - 440 - 12 * k, f"• {w}")
     _rule(c, m, H - 495, W - m)
 
@@ -129,8 +133,11 @@ def _annotate(img, face):
 
 def _image(c, bgr, x, y, w, h):
     """Draw a BGR image fitted (aspect kept) and centred in the box, with a thin border."""
-    ok, png = cv2.imencode(".png", bgr)
     ih, iw = bgr.shape[:2]
+    if max(ih, iw) > MAX_EMBED_PX:  # keeps the PDF small for large photos
+        f = MAX_EMBED_PX / max(ih, iw)
+        bgr = cv2.resize(bgr, (round(iw * f), round(ih * f)), interpolation=cv2.INTER_AREA)
+    _, png = cv2.imencode(".png", bgr)
     s = min(w / iw, h / ih)
     c.drawImage(ImageReader(io.BytesIO(png.tobytes())), x + (w - iw * s) / 2, y + (h - ih * s) / 2, iw * s, ih * s)
     c.setStrokeColor(BORDER)
