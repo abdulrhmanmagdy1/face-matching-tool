@@ -9,8 +9,10 @@ import cv2
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
+from . import __version__
 from .aligner import align
 from .matcher import confidence_band, load_image
 
@@ -24,17 +26,24 @@ BANDS = {
     "inconclusive": ("Inconclusive — manual review recommended", AMBER),
     "low": ("Low similarity", RED),
 }
-MAX_EMBED_PX = 1000  # 300 dpi for the 240 pt image box
+MAX_EMBED_PX = 1000  # ~300 dpi for the 232 pt image box
 MODELS = "Detector: SCRFD (det_10g)  ·  Recognizer: ArcFace ResNet-50 (w600k_r50)"
 
 
-def build_report(result, image1, image2, out_path):
+def build_report(result, image1, image2, out_path, labels=None):
     """Write a one-page A4 PDF for a FaceMatcher.compare() result; return out_path.
 
     The SHA-256 of each input is computed when the report is built.
+    labels: optional (label1, label2) naming the inputs, e.g. original upload
+    names; by default a path shows its file name and an array is a camera snapshot.
     """
     images = [load_image(img, i) for i, img in enumerate((image1, image2), start=1)]
     hashes = [_sha256(src) for src in (image1, image2)]
+    now = datetime.now().astimezone()
+    labels = labels or [
+        f"File: {Path(src).name}" if isinstance(src, (str, Path)) else f"Camera snapshot {now:%H:%M:%S}"
+        for src in (image1, image2)
+    ]
     W, H = A4
     m = 40
     c = canvas.Canvas(str(out_path), pagesize=A4)
@@ -47,7 +56,7 @@ def build_report(result, image1, image2, out_path):
     c.drawString(m, H - 50, "Face Comparison Report")
     c.setFillColor(MUTED)
     c.setFont("Helvetica", 9)
-    c.drawRightString(W - m, H - 50, datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S UTC%z"))
+    c.drawRightString(W - m, H - 50, now.strftime("%Y-%m-%d %H:%M:%S UTC%z"))
     _rule(c, m, H - 62, W - m)
 
     # Images with detections, and aligned crops
@@ -56,8 +65,11 @@ def build_report(result, image1, image2, out_path):
         x = m + i * (col + 20)
         c.setFillColor(TEXT)
         c.setFont("Helvetica-Bold", 11)
-        c.drawString(x, H - 82, f"Image {i + 1}")
-        _image(c, _annotate(img, face), x, H - 332, col, 240)
+        c.drawString(x, H - 80, f"Image {i + 1}")
+        c.setFillColor(MUTED)
+        c.setFont("Helvetica", 8)
+        c.drawString(x, H - 93, _fit(labels[i], col))
+        _image(c, _annotate(img, face), x, H - 332, col, 232)
         crop = align(img, face["landmarks"])
         if crop is not None:
             _image(c, crop, x, H - 422, 80, 80)
@@ -70,11 +82,11 @@ def build_report(result, image1, image2, out_path):
         warnings = q["warnings"] or ["No quality issues detected."]
         c.setFillColor(AMBER if q["warnings"] else GREEN)
         for k, w in enumerate(warnings):
-            c.drawString(x, H - 440 - 12 * k, f"• {w}")
+            c.drawString(x, H - 440 - 12 * k, f"• {w[0].upper()}{w[1:]}")
     _rule(c, m, H - 495, W - m)
 
     # Decision
-    label, color = BANDS[confidence_band(result["similarity"])]
+    label, color = BANDS[confidence_band(result["similarity"], result["quality"])]
     c.setFillColor(GREEN if result["match"] else RED)
     c.setFont("Helvetica-Bold", 30)
     c.drawString(m, H - 540, "MATCH" if result["match"] else "NO MATCH")
@@ -82,10 +94,10 @@ def build_report(result, image1, image2, out_path):
     c.setFont("Helvetica-Bold", 12)
     c.drawString(m, H - 562, label)
     rows = [
-        ("Similarity", f"{result['similarity'] * 100:.1f} %"),
+        ("Similarity", f"{result['similarity']:.1%}"),
         ("Cosine similarity", f"{1 - result['distance']:.4f}"),
         ("Cosine distance", f"{result['distance']:.4f}"),
-        ("Match threshold", f"{result['threshold']:.2f}"),
+        ("Match threshold", f"{result['threshold']:.0%}"),
     ]
     for k, (name, value) in enumerate(rows):
         y = H - 520 - 16 * k
@@ -109,7 +121,7 @@ def build_report(result, image1, image2, out_path):
         c.setFont("Courier", 8)
         c.drawString(m + 150, H - 644 - 12 * i, digest)
         c.setFont("Helvetica", 8)
-    c.drawString(m, 40, "Automated 1:1 face comparison. The result supports, and does not replace, expert review.")
+    c.drawString(m, 40, f"Face Matching Tool v{__version__}  ·  Automated 1:1 face comparison. The result supports, and does not replace, expert review.")
     c.showPage()
     c.save()
     return out_path
@@ -127,7 +139,8 @@ def _annotate(img, face):
     x1, y1, x2, y2 = map(round, face["bbox"])
     cv2.rectangle(out, (x1, y1), (x2, y2), (180, 101, 1), t)  # brand blue, BGR
     for x, y in face["landmarks"]:
-        cv2.circle(out, (round(x), round(y)), t + 1, (62, 142, 30), -1)
+        cv2.circle(out, (round(x), round(y)), t + 2, (255, 255, 255), -1)
+        cv2.circle(out, (round(x), round(y)), t + 2, (180, 101, 1), max(1, t // 2))
     return out
 
 
@@ -142,6 +155,15 @@ def _image(c, bgr, x, y, w, h):
     c.drawImage(ImageReader(io.BytesIO(png.tobytes())), x + (w - iw * s) / 2, y + (h - ih * s) / 2, iw * s, ih * s)
     c.setStrokeColor(BORDER)
     c.rect(x, y, w, h, stroke=1, fill=0)
+
+
+def _fit(text, width, font="Helvetica", size=8):
+    """Shorten text with an ellipsis so it fits width."""
+    if stringWidth(text, font, size) <= width:
+        return text
+    while text and stringWidth(text + "…", font, size) > width:
+        text = text[:-1]
+    return text + "…"
 
 
 def _rule(c, x1, y, x2):

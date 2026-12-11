@@ -112,6 +112,7 @@ class FacePanel(ctk.CTkFrame):
 
     def show(self, image, full, name):
         self.image, self.full = image, full
+        self.label = name
         self.name_text = ellipsize(name)
         self.clear_error()
         self.set_preview(full)

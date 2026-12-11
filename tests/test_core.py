@@ -87,6 +87,24 @@ def test_confidence_band_boundaries():
     ]
 
 
+def test_confidence_band_capped_by_quality():
+    import numpy as np
+
+    from core import confidence_band
+    from core.quality import assess
+
+    face = {"bbox": [0, 0, 40, 40], "landmarks": [[30, 40], [70, 40], [50, 60]]}  # small but frontal
+    noise = np.random.default_rng(0).integers(78, 178, (112, 112, 3), dtype=np.uint8)  # sharp, mid-grey
+    ok = assess(face, noise, 1)
+    dark, bright = assess(face, noise // 4, 1), assess(face, 255 - noise // 4, 1)
+    blurry = assess(face, np.full((112, 112, 3), 128, np.uint8), 1)
+    assert ok["warnings"] == ["small face (40 px) \u2014 results may be less reliable"]
+    assert confidence_band(0.62, [ok, ok]) == "high"
+    for bad in (dark, bright, blurry):
+        assert confidence_band(0.62, [ok, bad]) == "inconclusive"
+    assert confidence_band(0.10, [dark, dark]) == "low"
+
+
 def test_build_report_writes_pdf(matcher, tmp_path):
     import cv2
 
@@ -119,3 +137,33 @@ def test_unsupported_format_and_too_small(matcher, tmp_path):
         with pytest.raises(FaceError) as err:
             matcher.compare(bad, DATA / "obama_2009.jpg")
         assert (err.value.code, err.value.index) == ("invalid_image", 1) and words in err.value.message
+
+
+def _pdf_text(data):
+    """Concatenate the decoded content streams (ASCII85 + Flate) of a reportlab PDF."""
+    import base64
+    import re
+    import zlib
+
+    out = b""
+    for raw in re.findall(rb"stream\r?\n(.*?)endstream", data, re.S):
+        try:
+            out += zlib.decompress(base64.a85decode(raw.strip().removesuffix(b"~>")))
+        except ValueError:
+            pass  # zlib.error and binascii.Error are ValueError subclasses
+    return out
+
+
+def test_report_names_inputs_and_tool(matcher, tmp_path):
+    import cv2
+
+    from core import __version__, build_report
+
+    a, b = DATA / "obama_2009.jpg", cv2.imread(str(DATA / "obama_2012.jpg"))
+    r = matcher.compare(a, b)
+    text = _pdf_text(build_report(r, a, b, tmp_path / "r.pdf").read_bytes())
+    assert b"File: obama_2009.jpg" in text and b"Camera snapshot" in text
+    assert f"Face Matching Tool v{__version__}".encode() in text
+    assert f"{r['similarity']:.1%}".encode() in text
+    text = _pdf_text(build_report(r, a, b, tmp_path / "l.pdf", labels=("File: up1.png", "File: up2.png")).read_bytes())
+    assert b"File: up1.png" in text and b"File: up2.png" in text
