@@ -16,6 +16,13 @@ from .quality import assess
 THRESHOLD = 0.30
 
 
+def confidence_band(similarity):
+    """Display-only confidence band; the decision itself uses THRESHOLD."""
+    if similarity >= 0.40:
+        return "high"
+    return "inconclusive" if similarity >= 0.20 else "low"
+
+
 class FaceMatcher:
     def __init__(self, progress_cb=None):
         """Load the models once (downloading them first if missing)."""
