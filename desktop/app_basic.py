@@ -30,7 +30,7 @@ MATCH_COLOR = "#1E8E3E"
 NO_MATCH_COLOR = "#C62828"
 ERROR_COLOR = "#B26A00"
 MONO_FONT = "Menlo" if sys.platform == "darwin" else "Consolas"
-PREVIEW_SIZE = (320, 320)
+PREVIEW_SIZE = (260, 260)
 FILE_TYPES = [("Images", "*.jpg *.jpeg *.png *.bmp *.webp"), ("All files", "*.*")]
 
 
@@ -47,7 +47,7 @@ class FacePanel(ctk.CTkFrame):
         super().__init__(master, corner_radius=12, fg_color=PANEL, border_width=1, border_color=BORDER)
         self.title = title
         self.path = None
-        ctk.CTkLabel(self, text=title, text_color=TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(pady=(14, 8))
+        ctk.CTkLabel(self, text=title, text_color=TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(pady=(10, 6))
         self.preview = ctk.CTkLabel(
             self, text="No image selected", text_color=MUTED,
             width=PREVIEW_SIZE[0], height=PREVIEW_SIZE[1],
@@ -60,7 +60,7 @@ class FacePanel(ctk.CTkFrame):
             self, text=f"Select {title}", command=on_select,
             fg_color=ACCENT, hover_color=ACCENT_HOVER,
         )
-        self.button.pack(pady=(6, 16))
+        self.button.pack(pady=(4, 12))
 
     def show(self, path, img):
         self.path = path
@@ -73,15 +73,15 @@ class App(ctk.CTk):
         super().__init__()
         self.title("Face Matching Tool")
         self.configure(fg_color=BACKGROUND)
-        self.resizable(False, False)
+        self.minsize(656, 620)  # natural size at 100% scaling; customtkinter scales it for HiDPI
         self.matcher = None
         self.pool = ThreadPoolExecutor(max_workers=1)  # serializes model loading and comparisons
 
-        ctk.CTkLabel(self, text="Face Matching", text_color=TEXT, font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(18, 2))
+        ctk.CTkLabel(self, text="Face Matching", text_color=TEXT, font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(14, 0))
         ctk.CTkLabel(self, text="Select two face images and compare them.", text_color=MUTED).pack()
 
         row = ctk.CTkFrame(self, fg_color="transparent")
-        row.pack(padx=20, pady=14)
+        row.pack(padx=20, pady=10)
         self.panels = [
             FacePanel(row, "Face 1", lambda: self.select(0)),
             FacePanel(row, "Face 2", lambda: self.select(1)),
@@ -97,11 +97,11 @@ class App(ctk.CTk):
         self.compare_btn.pack()
 
         self.result = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=30, weight="bold"))
-        self.result.pack(pady=(14, 0))
+        self.result.pack(pady=(8, 0))
         self.detail = ctk.CTkLabel(self, text="", text_color=MUTED, wraplength=640, font=ctk.CTkFont(size=13))
-        self.detail.pack(pady=(0, 6))
+        self.detail.pack()
         self.status = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=12))
-        self.status.pack(pady=(0, 12))
+        self.status.pack(pady=(0, 8))
 
         self.busy = False
         self.progress = ""  # written by the worker thread, shown by the Tk thread
