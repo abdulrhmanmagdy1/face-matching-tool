@@ -1,5 +1,7 @@
 """Webcam snapshot dialog for the pro app (optional: everything else works without a camera)."""
 
+import sys
+
 import cv2
 import customtkinter as ctk
 from PIL import Image
@@ -31,7 +33,10 @@ class CameraDialog(ctk.CTkToplevel):
         self.after(50, self.open)  # let the window appear before the (slow) device open
 
     def open(self):
-        self.cap = cv2.VideoCapture(0)
+        if self.closed:  # dialog was closed before the device was opened
+            return
+        # DirectShow on Windows: the default MSMF backend can block the UI thread for seconds.
+        self.cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(0)
         if not self.cap.isOpened():
             self.capture_btn.configure(state="disabled")
             self.view.configure(text="No camera available.\nCheck that one is connected and that\nthis app is allowed to use it.")
