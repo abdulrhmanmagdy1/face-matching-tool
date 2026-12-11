@@ -61,11 +61,11 @@ class FaceMatcher:
         img = load_image(image, index)
         faces = self.detector.detect(img)
         if not faces:
-            raise FaceError("no_face", f"No face detected in image {index}.", index)
+            raise FaceError("no_face", f"No face detected in Face {index}.", index)
         face = faces[0]  # largest
         aligned = align(img, face["landmarks"])
         if aligned is None:
-            raise FaceError("no_face", f"The face in image {index} could not be aligned.", index)
+            raise FaceError("no_face", f"The face in Face {index} could not be aligned.", index)
         return self.embedder.embed(aligned), face, assess(face, aligned, len(faces))
 
 
@@ -90,10 +90,10 @@ def load_image(image, index):
         img = None
     if img is None:
         if isinstance(image, (str, Path)) and Path(image).is_file() and Path(image).stat().st_size:
-            message = f"Image {index} is in an unsupported format. Use JPEG, PNG, BMP, TIFF or WebP."
+            message = f"Face {index} is an unsupported or damaged image. Use JPEG, PNG, BMP, TIFF or WebP."
         else:
-            message = f"Image {index} could not be read as a picture."
+            message = f"Face {index} could not be read as a picture."
         raise FaceError("invalid_image", message, index)
     if min(img.shape[:2]) < MIN_IMAGE_PX:
-        raise FaceError("invalid_image", f"Image {index} is too small (minimum {MIN_IMAGE_PX} px).", index)
+        raise FaceError("invalid_image", f"Face {index} is too small (minimum {MIN_IMAGE_PX} px).", index)
     return img

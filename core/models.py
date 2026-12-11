@@ -5,6 +5,7 @@ When missing, the InsightFace "buffalo_l" pack is downloaded once and only the
 two files used here are extracted.
 """
 
+import contextlib
 import hashlib
 import http.client
 import os
@@ -99,7 +100,8 @@ def _download(folder, progress_cb):
         raise FaceError("model_missing", DOWNLOAD_FAILED, detail=f"{exc} (models folder: {folder})") from exc
     finally:
         for path in (pack, *staged.values()):
-            path.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # e.g. a scanner holding the file on Windows
+                path.unlink(missing_ok=True)
 
 
 def _sha256(path):
