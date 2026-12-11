@@ -62,7 +62,7 @@ Open http://localhost:7860. The same image runs on Hugging Face Spaces
 Errors return HTTP 422 (or 503 when the models are unavailable):
 
 ```json
-{"code": "no_face", "message": "No face detected in image 2.", "face": 2}
+{"code": "no_face", "message": "No face detected in Face 2.", "face": 2}
 ```
 
 `code` is `invalid_image`, `no_face` or `model_missing`; `face` is 1 or 2,
