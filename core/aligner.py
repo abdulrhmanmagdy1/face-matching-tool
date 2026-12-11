@@ -17,6 +17,8 @@ ARCFACE_TEMPLATE = np.array(
 
 
 def align(img, landmarks, size=112):
-    """Warp the face with a similarity transform (rotation, uniform scale, shift)."""
+    """Warp the face with a similarity transform; None if landmarks are degenerate."""
     matrix, _ = cv2.estimateAffinePartial2D(np.asarray(landmarks, np.float32), ARCFACE_TEMPLATE, method=cv2.LMEDS)
+    if matrix is None:
+        return None
     return cv2.warpAffine(img, matrix, (size, size), borderValue=0)

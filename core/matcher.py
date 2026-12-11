@@ -55,6 +55,8 @@ class FaceMatcher:
             raise FaceError("no_face", f"No face detected in image {index}.", index)
         face = faces[0]  # largest
         aligned = align(img, face["landmarks"])
+        if aligned is None:
+            raise FaceError("no_face", f"The face in image {index} could not be aligned.", index)
         return self.embedder.embed(aligned), face, assess(face, aligned, len(faces))
 
 
