@@ -69,40 +69,55 @@ the wrong person is usually the costlier error. We therefore place the
 threshold above the observed impostor distribution, not at the
 accuracy-optimal point.
 
-**Calibration.** The full pipeline above (same models, same alignment) was run
-on the LFW [8] standard verification protocol: 6,000 pairs (3,000 genuine,
-3,000 impostor) in 10 folds. One pair was skipped because no face was detected.
+**Calibration.** The engine's own detector, aligner and embedder were run on
+the LFW [8] standard verification protocol: 6,000 pairs (3,000 genuine, 3,000
+impostor) in 10 folds. Pairs in which no face was detected at the 0.5 score
+threshold were skipped (11 genuine, 6 impostor), leaving 2,989 genuine and
+2,994 impostor pairs.
 
 | | Value |
 |---|---|
-| Impostor similarity: mean / 99.9th percentile / max | 0.004 / 0.217 / 0.244 |
-| Genuine similarity: mean / 1st percentile | 0.673 / 0.386 |
-| 10-fold accuracy (accuracy-optimal threshold ≈ 0.24) | 99.83% ± 0.17 |
-| At threshold 0.30: FAR | 0.00% (0 / 3,000 impostor pairs) |
-| At threshold 0.30: FRR | 0.47% |
+| Impostor similarity: mean / 99.9th percentile / max | 0.004 / 0.218 / 0.246 |
+| Genuine similarity: mean / 1st percentile | 0.672 / 0.386 |
+| 10-fold accuracy (accuracy-optimal threshold ≈ 0.23) | 99.80% ± 0.18 |
+| At threshold 0.30: FAR | 0.00% (0 / 2,994 impostor pairs) |
+| At threshold 0.30: FRR | 0.50% |
 
 LFW images are centered crops that often contain other people, so the
-calibration selects the face nearest the image centre, as is conventional for
+calibration selects the face nearest the image center, as is conventional for
 LFW. The application instead uses the largest face, since the user supplies a
-photo of the subject. With largest-face selection on LFW, FRR at 0.30 is 5.7%
-(versus 0.47%). Almost all of the difference comes from a bystander being
-selected; it is not caused by the threshold. FAR is 0% under both policies.
+photo of the subject. FRR at 0.30 is 0.50% with center selection and
+1.24% with largest-face selection (10-fold accuracy 99.45%); the difference comes from a
+bystander being selected, not from the threshold. FAR is 0% under both rules.
 
-Raising the threshold from the accuracy-optimal ≈ 0.24 to 0.30 costs about
+Raising the threshold from the accuracy-optimal ≈ 0.23 to 0.30 costs about
 0.2 percentage points of FRR and leaves a margin of more than 0.05 above the
-highest impostor score. With 3,000 impostor pairs, the 95% upper bound on FAR
-is about 0.1% (rule of three). LFW is an easy, mostly frontal benchmark, so
-error rates on difficult real-world images will be higher. This is why the
-quality checks in Section 4 are reported next to the decision.
+highest impostor score. With 2,994 impostor pairs and no false match, the 95%
+upper bound on FAR is about 0.1% (rule of three). LFW is an easy, mostly
+frontal benchmark, so error rates on difficult real-world images will be
+higher. This is why the quality checks in Section 4 are reported next to the
+decision.
 
-**Confidence bands.** For a finer-grained result, the score can be
-reported in three bands. The binary decision is unchanged at 0.30.
+**Confidence bands.** The Pro version of the application reports the score in
+three bands. The binary decision is unchanged at 0.30.
 
 | Similarity | Band | LFW evidence |
 |---|---|---|
 | >= 0.40 | Match (high confidence) | no impostor pair; 98.9% of genuine pairs |
-| 0.20 – 0.40 | Inconclusive (manual review advised) | 0.8% of genuine, 0.2% of impostor pairs |
-| < 0.20 | No match | 99.8% of impostor pairs |
+| 0.20 – 0.40 | Inconclusive (manual review advised) | 0.8% of genuine, 0.1% of impostor pairs |
+| < 0.20 | No match | 99.9% of impostor pairs |
+
+**Reproducing.** Download `lfw.tgz` and `pairs.txt` from the LFW site
+(http://vis-www.cs.umass.edu/lfw/; mirrored at
+https://ndownloader.figshare.com/files/5976018 and
+https://ndownloader.figshare.com/files/5976006), extract the archive, then run:
+
+```
+python tools/calibrate_lfw.py <path to lfw> <path to pairs.txt>            # center face
+python tools/calibrate_lfw.py <path to lfw> <path to pairs.txt> --largest  # application rule
+```
+
+The dataset is not part of this repository.
 
 ## 4. Image quality gating
 
