@@ -10,7 +10,10 @@ MAX_YAW_RATIO = 0.25    # nose offset from the eye midpoint, relative to eye dis
 
 
 def assess(face, aligned, num_faces):
-    """Return quality metrics and human-readable warnings for one detected face."""
+    """Return quality metrics and warnings for one detected face.
+
+    Warnings are lowercase phrases meant to follow a "Face N: " prefix.
+    """
     x1, y1, x2, y2 = face["bbox"]
     face_px = int(min(x2 - x1, y2 - y1))
     gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)
@@ -22,17 +25,17 @@ def assess(face, aligned, num_faces):
 
     warnings = []
     if num_faces > 1:
-        warnings.append(f"{num_faces} faces found; the largest one was used.")
+        warnings.append(f"{num_faces} faces found \u2014 the largest was used")
     if face_px < MIN_FACE_PX:
-        warnings.append(f"Face is small ({face_px} px); results may be less reliable.")
+        warnings.append(f"small face ({face_px} px) \u2014 results may be less reliable")
     if sharpness < MIN_SHARPNESS:
-        warnings.append("Face looks blurry.")
+        warnings.append("blurry face \u2014 results may be less reliable")
     if brightness < BRIGHTNESS_RANGE[0]:
-        warnings.append("Face is too dark.")
+        warnings.append("dark face \u2014 results may be less reliable")
     elif brightness > BRIGHTNESS_RANGE[1]:
-        warnings.append("Face is overexposed.")
+        warnings.append("overexposed face \u2014 results may be less reliable")
     if yaw > MAX_YAW_RATIO:
-        warnings.append("Face is not frontal.")
+        warnings.append("face not frontal \u2014 results may be less reliable")
 
     return dict(
         face_size=face_px,
