@@ -20,8 +20,14 @@ class FaceMatcher:
     def __init__(self, progress_cb=None):
         """Load the models once (downloading them first if missing)."""
         folder = ensure_models(progress_cb)
-        self.detector = Detector(folder / "det_10g.onnx")
-        self.embedder = Embedder(folder / "w600k_r50.onnx")
+        try:
+            self.detector = Detector(folder / "det_10g.onnx")
+            self.embedder = Embedder(folder / "w600k_r50.onnx")
+        except Exception as exc:  # onnxruntime raises its own types (e.g. InvalidProtobuf)
+            raise FaceError(
+                "model_missing",
+                f"Face models in {folder} are corrupt. Delete that folder to download them again.",
+            ) from exc
         self.threshold = THRESHOLD
 
     def compare(self, image1, image2):
