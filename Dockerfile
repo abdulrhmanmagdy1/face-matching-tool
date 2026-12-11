@@ -25,4 +25,4 @@ RUN useradd --create-home --uid 1000 app
 USER app
 
 EXPOSE 7860
-CMD ["uvicorn", "web.server:app", "--host", "0.0.0.0", "--port", "7860", "--limit-concurrency", "8"]
+CMD ["uvicorn", "web.server:app", "--host", "0.0.0.0", "--port", "7860", "--limit-concurrency", "8", "--no-access-log"]
