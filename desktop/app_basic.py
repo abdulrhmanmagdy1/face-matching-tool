@@ -56,10 +56,11 @@ class FacePanel(ctk.CTkFrame):
         self.preview.pack(padx=16)
         self.name = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=11))
         self.name.pack(pady=(6, 0))
-        ctk.CTkButton(
+        self.button = ctk.CTkButton(
             self, text=f"Select {title}", command=on_select,
             fg_color=ACCENT, hover_color=ACCENT_HOVER,
-        ).pack(pady=(6, 16))
+        )
+        self.button.pack(pady=(6, 16))
 
     def show(self, path, img):
         self.path = path
@@ -161,6 +162,9 @@ class App(ctk.CTk):
         self.update_compare_state()
 
     def update_compare_state(self):
+        # Selection is locked while comparing so the result always belongs to the shown pair.
+        for p in self.panels:
+            p.button.configure(state="disabled" if self.busy else "normal")
         ready = all(p.path for p in self.panels) and not self.busy
         self.compare_btn.configure(state="normal" if ready else "disabled")
 
