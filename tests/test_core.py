@@ -72,3 +72,32 @@ def test_model_missing_offline(tmp_path, monkeypatch):
     with pytest.raises(FaceError) as err:
         models.ensure_models()
     assert (err.value.code, err.value.index) == ("model_missing", None)
+
+
+def test_confidence_band_boundaries():
+    from core import confidence_band
+
+    assert [confidence_band(s) for s in (0.0, 0.1999, 0.20, 0.3999, 0.40, 1.0)] == [
+        "low", "low", "inconclusive", "inconclusive", "high", "high",
+    ]
+
+
+def test_build_report_writes_pdf(matcher, tmp_path):
+    import cv2
+
+    from core import build_report
+
+    a, b = DATA / "obama_2009.jpg", cv2.imread(str(DATA / "obama_2012.jpg"))
+    out = build_report(matcher.compare(a, b), a, b, tmp_path / "report.pdf")
+    data = out.read_bytes()
+    assert data.startswith(b"%PDF") and data.count(b"/Type /Page") - data.count(b"/Type /Pages") == 1
+
+
+def test_build_report_large_image_stays_small(matcher, tmp_path):
+    import cv2
+
+    from core import build_report
+
+    big = cv2.resize(cv2.imread(str(DATA / "obama_2009.jpg")), (4400, 6000), interpolation=cv2.INTER_CUBIC)
+    out = build_report(matcher.compare(big, DATA / "obama_2012.jpg"), big, DATA / "obama_2012.jpg", tmp_path / "big.pdf")
+    assert out.stat().st_size < 2_000_000
