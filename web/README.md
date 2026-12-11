@@ -66,5 +66,7 @@ Errors return HTTP 422 (or 503 when the models are unavailable):
 ```
 
 `code` is `invalid_image`, `no_face` or `model_missing`; `face` is 1 or 2,
-or `null` for model errors. Each upload is limited to 10 MB and 50 megapixels.
-Images are processed in memory and are not stored.
+or `null` for model errors. Each upload is limited to 10 MB and 50 megapixels;
+a request body over 21 MB is rejected with HTTP 413 before it is read.
+
+Images are not kept: temporary files are deleted after each request.
