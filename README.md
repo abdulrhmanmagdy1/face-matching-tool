@@ -13,7 +13,7 @@ available as a web app.
 |---|---|---|
 | macOS | [`.dmg` from the latest release](RELEASES_URL) | Signed and notarized by Apple. |
 | Windows | [`.exe` from the latest release](RELEASES_URL) | If SmartScreen appears, click **More info → Run anyway**. |
-| Web | [Open the web app](HF_DEMO_URL) | No install; works on phones. |
+| Web demo | [Open the web demo](https://face-matching-121313629955.us-central1.run.app) | No install; works on phones. The first visit after a period of inactivity can take a few seconds to start. |
 
 Installers include the face models, so no download is needed on first launch.
 Developers can also [run from source](#run-from-source).
