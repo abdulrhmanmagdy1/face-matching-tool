@@ -49,6 +49,12 @@ def test_compare_rejects_non_image(client):
     assert (res.json()["code"], res.json()["face"]) == ("invalid_image", 1)
 
 
+def test_compare_rejects_huge_image(client):
+    huge = cv2.imencode(".png", np.zeros((8000, 7000), np.uint8))[1].tobytes()  # 56 MP, ~66 KB
+    res = client.post("/api/compare", files=upload(DATA / "obama_2009.jpg", huge))
+    assert res.status_code == 422 and "50 megapixels" in res.json()["message"]
+
+
 def test_healthz_and_index(client):
     assert client.get("/healthz").json() == {"status": "ok"}
     assert "Face Matching Tool" in client.get("/").text

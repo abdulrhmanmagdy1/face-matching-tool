@@ -4,27 +4,26 @@ Run from the repository root:
     uvicorn web.server:app --host 0.0.0.0 --port 8000
 """
 
+import io
 import os
+import tempfile
+import threading
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-# Reject decompression bombs: cap decoded images at 50 megapixels (read by OpenCV at decode time).
-os.environ.setdefault("CV_IO_MAX_IMAGE_PIXELS", str(50_000_000))
+import cv2
+import numpy as np
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from PIL import Image
+from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 
-import tempfile  # noqa: E402
-import threading  # noqa: E402
-from contextlib import asynccontextmanager  # noqa: E402
-from pathlib import Path  # noqa: E402
-
-import cv2  # noqa: E402
-import numpy as np  # noqa: E402
-from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
-from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
-from fastapi.staticfiles import StaticFiles  # noqa: E402
-from starlette.background import BackgroundTask  # noqa: E402
-from starlette.concurrency import run_in_threadpool  # noqa: E402
-
-from core import FaceError, FaceMatcher, build_report, confidence_band  # noqa: E402
+from core import FaceError, FaceMatcher, build_report, confidence_band
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_PIXELS = 50_000_000  # a small compressed file can still decode to gigabytes
 # Generic types are allowed because some mobile browsers send no type; decoding is the real check.
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/bmp", "application/octet-stream", "", None}
 STATIC_DIR = Path(__file__).parent / "static"
@@ -58,12 +57,19 @@ async def read_image(upload: UploadFile, index):
     data = await upload.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise FaceError("invalid_image", f"Face {index}: the image is larger than 10 MB.", index)
+    unreadable = FaceError("invalid_image", f"Face {index}: the file could not be read as an image.", index)
     try:
-        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)  # applies EXIF orientation
-    except cv2.error:  # empty buffer or over the pixel cap
-        img = None
+        with Image.open(io.BytesIO(data)) as header:  # reads the size only, without decoding pixels
+            too_large = header.width * header.height > MAX_PIXELS
+    except Image.DecompressionBombError:
+        too_large = True
+    except Exception:  # Pillow raises several types for non-images
+        raise unreadable from None
+    if too_large:
+        raise FaceError("invalid_image", f"Face {index}: the image is larger than 50 megapixels.", index)
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)  # applies EXIF orientation
     if img is None:
-        raise FaceError("invalid_image", f"Face {index}: the file could not be read as an image.", index)
+        raise unreadable
     return img
 
 
