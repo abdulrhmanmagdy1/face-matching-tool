@@ -1,0 +1,72 @@
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from core import FaceError, FaceMatcher, models
+
+DATA = Path(__file__).parent / "data"
+
+
+@pytest.fixture(scope="module")
+def matcher():
+    try:
+        return FaceMatcher()  # downloads the models on first run
+    except FaceError as exc:
+        pytest.skip(f"models unavailable (offline?): {exc}")
+
+
+def test_invalid_image(matcher, tmp_path):
+    bogus = tmp_path / "not_an_image.jpg"
+    bogus.write_text("hello")
+    with pytest.raises(FaceError) as err:
+        matcher.compare(DATA / "obama_2009.jpg", bogus)
+    assert (err.value.code, err.value.index) == ("invalid_image", 2)
+
+
+def test_missing_file_and_bad_array(matcher):
+    for bad in (DATA / "missing.jpg", np.zeros((4, 4), np.float32)):
+        with pytest.raises(FaceError) as err:
+            matcher.compare(bad, DATA / "obama_2009.jpg")
+        assert (err.value.code, err.value.index) == ("invalid_image", 1)
+
+
+def test_no_face(matcher):
+    blank = np.full((240, 240, 3), 200, np.uint8)
+    with pytest.raises(FaceError) as err:
+        matcher.compare(DATA / "obama_2009.jpg", blank)
+    assert (err.value.code, err.value.index) == ("no_face", 2)
+
+
+def test_same_person(matcher):
+    r = matcher.compare(DATA / "obama_2009.jpg", DATA / "obama_2012.jpg")
+    assert r["match"] and r["similarity"] > 0.6
+    assert set(r) == {"match", "similarity", "distance", "threshold", "faces", "quality"}
+    face = r["faces"][0]
+    assert len(face["bbox"]) == 4 and len(face["landmarks"]) == 5 and 0 < face["det_score"] <= 1
+    assert r["quality"][0]["warnings"] == []
+
+
+def test_different_person(matcher):
+    r = matcher.compare(DATA / "obama_2009.jpg", DATA / "biden_2021.jpg")
+    assert not r["match"] and r["similarity"] < r["threshold"]
+
+
+def test_ndarray_input_and_largest_face(matcher):
+    import cv2
+
+    a = cv2.imread(str(DATA / "obama_2009.jpg"))
+    b = cv2.imread(str(DATA / "biden_2021.jpg"))
+    h = min(a.shape[0], b.shape[0])
+    group = np.hstack([a[:h], b[:h]])
+    r = matcher.compare(group, DATA / "obama_2012.jpg")
+    assert r["match"] and r["quality"][0]["num_faces"] == 2 and r["quality"][0]["warnings"]
+
+
+def test_model_missing_offline(tmp_path, monkeypatch):
+    monkeypatch.setenv("FMT_MODELS_DIR", str(tmp_path))
+    monkeypatch.setattr(models, "USER_CACHE", tmp_path)
+    monkeypatch.setattr(models, "PACK_URL", "http://127.0.0.1:9/buffalo_l.zip")
+    with pytest.raises(FaceError) as err:
+        models.ensure_models()
+    assert (err.value.code, err.value.index) == ("model_missing", None)
