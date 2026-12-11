@@ -317,7 +317,7 @@ class App(ctk.CTk):
             self.show_error(f"Something went wrong: {message_of(exc)}")
             return
         # Core messages already name the image; detail is optional technical text (e.g. the models folder).
-        self.show_error(exc.message, getattr(exc, "detail", None))
+        self.show_error(exc.message, exc.detail)
         if exc.index:
             self.panels[exc.index - 1].set_error("No face detected" if exc.code == "no_face" else "Image could not be used")
 
