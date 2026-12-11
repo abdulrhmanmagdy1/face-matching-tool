@@ -40,7 +40,7 @@ You can override the defaults with `SIGN_IDENTITY`, `NOTARY_PROFILE`, `PYTHON`
 and `SKIP_NOTARIZE=1`.
 
 The app is built for the architecture of the build machine (`arm64` on Apple
-silicon).
+silicon). On Intel Macs, run the app from source or use the web app.
 
 ## Windows (GitHub Actions)
 
