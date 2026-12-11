@@ -39,11 +39,15 @@ class CameraDialog(ctk.CTkToplevel):
             return
         # DirectShow on Windows: the default MSMF backend can block the UI thread for seconds.
         self.cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(0)
+        self.grab_set()  # modal even on failure, so a second camera dialog can't open
         if not self.cap.isOpened():
             set_enabled(self.capture_btn, False)
-            self.view.configure(text="No camera available.\nCheck that one is connected and that\nthis app is allowed to use it.")
+            if sys.platform == "darwin":  # first use: open fails while macOS is still asking for permission
+                text = "Allow camera access when macOS asks,\nthen press Use camera again."
+            else:
+                text = "No camera available.\nCheck that one is connected and that\nthis app is allowed to use it."
+            self.view.configure(text=text)
             return
-        self.grab_set()
         self.tick()
 
     def tick(self):

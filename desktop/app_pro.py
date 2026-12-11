@@ -151,6 +151,8 @@ class ProApp(App):
         try:
             build_report(*self.last, out)
             self.detail.configure(text=f"Report saved: {os.path.basename(out)}", text_color=MUTED)
+        except OSError:
+            self.detail.configure(text="Couldn't save the report there. Choose another folder.", text_color=NO_MATCH_COLOR)
         except Exception as exc:
             self.detail.configure(text=f"Could not save the report: {message_of(exc)}", text_color=NO_MATCH_COLOR)
         finally:

@@ -74,6 +74,7 @@ def make_button(master, text, command, **kwargs):
 
 def set_enabled(btn, enabled):
     btn.configure(state="normal" if enabled else "disabled", fg_color=ACCENT if enabled else BORDER)
+    tkinter.Frame.configure(btn, takefocus=int(enabled))  # disabled buttons are skipped by Tab
 
 
 def set_secondary(btn, enabled):
@@ -82,6 +83,7 @@ def set_secondary(btn, enabled):
         state="normal" if enabled else "disabled", fg_color=ACCENT_TINT if enabled else "transparent",
         hover_color=BORDER, text_color=ACCENT,
     )
+    tkinter.Frame.configure(btn, takefocus=int(enabled))
 
 
 def caption(master, text="", font=None, **kwargs):
@@ -268,20 +270,21 @@ class App(ctk.CTk):
         path = filedialog.askopenfilename(title=f"Select {panel.title}", filetypes=FILE_TYPES)
         if not path:
             return
-        kept = " — previous image kept" if panel.image is not None else ""
+        kept = panel.image is not None
         try:
             img = open_image(path)
         except Image.DecompressionBombError:  # keep Pillow's safety limit, but say why
-            self.show_error(f"{panel.title}: the image is too large to preview (over 178 MP).")
-            panel.set_error("Image too large" + kept)
-            return
+            error, short = "the image is too large to preview (over 178 MP)", "Image too large"
         except Exception:
-            self.show_error(f"{panel.title}: the selected file is not a valid image.")
-            panel.set_error("Not a valid image" + kept)
+            error, short = "the selected file is not a valid image", "Not a valid image"
+        else:
+            panel.show(path, img, os.path.basename(path))
+            self.clear_result()
+            self.update_compare_state()
             return
-        panel.show(path, img, os.path.basename(path))
-        self.clear_result()
-        self.update_compare_state()
+        if not kept:  # with the previous image kept, both images and any result on screen are unchanged
+            self.show_error(f"{panel.title}: {error}.")
+        panel.set_error(short + (" — previous image kept" if kept else ""))
 
     def update_compare_state(self):
         # Selection is locked while comparing so the result always belongs to the shown pair.
