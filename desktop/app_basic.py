@@ -127,10 +127,9 @@ class App(ctk.CTk):
                 self.progress = ""
         return self.matcher
 
-    def on_progress(self, *args):
-        # Called from the worker thread with a 0..1 fraction or (done, total).
-        frac = args[0] / args[1] if len(args) > 1 and args[1] else args[0]
-        self.progress = f"Downloading face models... {frac:.0%}"
+    def on_progress(self, fraction):
+        # Called from the worker thread with a 0..1 download fraction.
+        self.progress = f"Downloading face models... {fraction:.0%}"
 
     def set_status(self, text):
         self.status.configure(text=text)
