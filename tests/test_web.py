@@ -63,3 +63,8 @@ def test_healthz_and_index(client):
 def test_report_pdf(client):
     res = client.post("/api/report", files=upload(DATA / "obama_2009.jpg", DATA / "obama_2012.jpg"))
     assert res.status_code == 200 and res.content.startswith(b"%PDF")
+
+
+def test_oversized_body_rejected_early(client):
+    res = client.post("/api/compare", files=upload(b"0" * (22 * 1024 * 1024), DATA / "obama_2012.jpg"))
+    assert res.status_code == 413 and res.json()["code"] == "too_large"
