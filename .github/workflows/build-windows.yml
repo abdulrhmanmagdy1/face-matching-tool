@@ -35,7 +35,6 @@ jobs:
         run: |
           $v = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0.0" }
           "FMT_VERSION=$v" >> $env:GITHUB_ENV
-          "ZIP=FaceMatchingTool-$v-Windows-x64.zip" >> $env:GITHUB_ENV
 
       # The spec downloads and verifies the models into this cache when it is empty.
       - name: Cache face models
@@ -47,10 +46,31 @@ jobs:
       - name: Build
         run: pyinstaller --noconfirm --clean packaging/face_matching.spec
 
-      - name: Smoke test the frozen app
+      # Stable asset names so releases/latest/download/<name> links keep working.
+      - name: Package zip
+        run: 7z a -tzip -mx=7 dist\FaceMatchingTool-windows.zip ".\dist\Face Matching Tool"
+
+      - name: Build installer
         shell: pwsh
         run: |
-          $exe = "dist\Face Matching Tool\Face Matching Tool.exe"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp "/DAppVersion=$env:FMT_VERSION" packaging\windows_installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\fmt"
+          $p = Start-Process dist\FaceMatchingTool-windows-setup.exe -Wait -PassThru `
+               -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=`"$dir`""
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          "INSTALLED_EXE=$dir\Face Matching Tool.exe" >> $env:GITHUB_ENV
+
+      - name: Smoke test the installed app
+        shell: pwsh
+        run: |
+          $exe = $env:INSTALLED_EXE
           $cases = @(
             @{ b = "tests\data\obama_2012.jpg"; expected = 0 },
             @{ b = "tests\data\biden_2021.jpg"; expected = 1 }
@@ -64,17 +84,18 @@ jobs:
             }
           }
 
-      - name: Package
-        run: 7z a -tzip -mx=7 "dist\$env:ZIP" ".\dist\Face Matching Tool"
-
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ZIP }}
-          path: dist/${{ env.ZIP }}
+          name: FaceMatchingTool-windows-${{ env.FMT_VERSION }}
+          path: |
+            dist/FaceMatchingTool-windows-setup.exe
+            dist/FaceMatchingTool-windows.zip
           compression-level: 0
 
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/${{ env.ZIP }}
+          files: |
+            dist/FaceMatchingTool-windows-setup.exe
+            dist/FaceMatchingTool-windows.zip

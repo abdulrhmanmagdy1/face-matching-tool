@@ -44,10 +44,16 @@ silicon). On Intel Macs, run the app from source or use the web app.
 
 ## Windows (GitHub Actions)
 
-`.github/workflows/build-windows.yml` builds a onedir app on `windows-latest`
-and smoke-tests the frozen executable on a matching pair and a non-matching
-pair. It uploads `FaceMatchingTool-<version>-Windows-x64.zip` as an artifact.
-On a `v*` tag it also attaches the zip to the GitHub Release. It runs on tags,
+`.github/workflows/build-windows.yml` builds a onedir app on `windows-latest`,
+packs it into an installer (`packaging/windows_installer.iss`, Inno Setup) and a
+portable zip, installs it silently and smoke-tests the installed executable on a
+matching pair and a non-matching pair. It uploads
+`FaceMatchingTool-windows-setup.exe` and `FaceMatchingTool-windows.zip` as an
+artifact. On a `v*` tag it also attaches both to the GitHub Release.
+
+The installer installs per user by default (`%LOCALAPPDATA%\Programs`, no admin
+rights), with a Start-menu shortcut, an optional desktop shortcut and an entry in
+Installed apps for uninstalling. The zip is for PCs where installing is blocked. It runs on tags,
 on pull requests that touch the app or packaging, and manually from the Actions
 tab, where you can choose the entry script.
 
@@ -76,7 +82,13 @@ models that did not load from the bundle. The result is also written to
 
 ## Release
 
+Release assets keep the same names in every version, so links to
+`releases/latest/download/<name>` always point to the newest build:
+`FaceMatchingTool-mac.dmg`, `FaceMatchingTool-windows-setup.exe` and
+`FaceMatchingTool-windows.zip`.
+
 1. Tag the release: `git tag v1.0.0 && git push origin v1.0.0`. CI builds the
-   Windows zip and attaches it to the release.
+   Windows installer and zip and attaches them to the release.
 2. Build the DMG locally with `FMT_VERSION=1.0.0 packaging/build_macos.sh`.
-3. Upload it: `gh release upload v1.0.0 dist/FaceMatchingTool-1.0.0-macOS-arm64.dmg`.
+3. Upload it under the stable name (renaming does not affect notarization):
+   `cp dist/FaceMatchingTool-1.0.0-macOS-arm64.dmg dist/FaceMatchingTool-mac.dmg && gh release upload v1.0.0 dist/FaceMatchingTool-mac.dmg`.
