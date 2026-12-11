@@ -10,15 +10,11 @@ from .detector import Detector
 from .embedder import Embedder
 from .errors import FaceError
 from .models import ensure_models
-from .quality import assess
+from .quality import BRIGHTNESS_RANGE, MIN_SHARPNESS, assess
 
 # Match when cosine similarity >= THRESHOLD. Calibrated on LFW (6000 pairs): max impostor 0.244.
 THRESHOLD = 0.30
 MIN_IMAGE_PX = 16
-
-
-# Warning prefixes (from quality.assess) that make a "high" band misleading.
-UNRELIABLE = ("blurry", "dark", "overexposed")
 
 
 def confidence_band(similarity, quality=None):
@@ -28,7 +24,8 @@ def confidence_band(similarity, quality=None):
     warning on any face caps "high" at "inconclusive".
     """
     if similarity >= 0.40:
-        unreliable = any(w.startswith(UNRELIABLE) for q in quality or () for w in q["warnings"])
+        lo, hi = BRIGHTNESS_RANGE
+        unreliable = any(q["sharpness"] < MIN_SHARPNESS or not lo <= q["brightness"] <= hi for q in quality or ())
         return "inconclusive" if unreliable else "high"
     return "inconclusive" if similarity >= 0.20 else "low"
 

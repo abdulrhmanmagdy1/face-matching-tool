@@ -96,11 +96,12 @@ class ProApp(App):
         self.export_btn.pack(pady=(0, 8))
         self.new_btn = make_button(self.actions, "New comparison", self.new_comparison, width=CARD_WIDTH - 40)
         self.new_btn.pack()
-        self.last = None  # (result, image1, image2) of the result on screen
+        self.last = None  # (result, image1, image2, labels) of the result on screen
 
     def show_result(self, r):
         super().show_result(r)
-        self.last = (r, *(p.image for p in self.panels))
+        labels = tuple(f"File: {p.label}" if isinstance(p.image, str) else p.label for p in self.panels)
+        self.last = (r, *(p.image for p in self.panels), labels)
         self.update_compare_state()
         if r["match"]:
             self.verdict.configure(text="✓ MATCH", text_color=MATCH_COLOR)
@@ -149,7 +150,7 @@ class ProApp(App):
         self.configure(cursor="watch")
         self.update_idletasks()
         try:
-            build_report(*self.last, out)
+            build_report(*self.last[:3], out, self.last[3])
             self.detail.configure(text=f"Report saved: {os.path.basename(out)}", text_color=MUTED)
         except OSError:
             self.detail.configure(text="Couldn't save the report there. Choose another folder.", text_color=NO_MATCH_COLOR)

@@ -88,12 +88,20 @@ def test_confidence_band_boundaries():
 
 
 def test_confidence_band_capped_by_quality():
-    from core import confidence_band
+    import numpy as np
 
-    ok, dark = {"warnings": ["small face (40 px) \u2014 x"]}, {"warnings": ["dark face \u2014 x"]}
+    from core import confidence_band
+    from core.quality import assess
+
+    face = {"bbox": [0, 0, 40, 40], "landmarks": [[30, 40], [70, 40], [50, 60]]}  # small but frontal
+    noise = np.random.default_rng(0).integers(78, 178, (112, 112, 3), dtype=np.uint8)  # sharp, mid-grey
+    ok = assess(face, noise, 1)
+    dark, bright = assess(face, noise // 4, 1), assess(face, 255 - noise // 4, 1)
+    blurry = assess(face, np.full((112, 112, 3), 128, np.uint8), 1)
+    assert ok["warnings"] == ["small face (40 px) \u2014 results may be less reliable"]
     assert confidence_band(0.62, [ok, ok]) == "high"
-    assert confidence_band(0.62, [ok, dark]) == "inconclusive"
-    assert confidence_band(0.62, [{"warnings": ["blurry face \u2014 x"]}, ok]) == "inconclusive"
+    for bad in (dark, bright, blurry):
+        assert confidence_band(0.62, [ok, bad]) == "inconclusive"
     assert confidence_band(0.10, [dark, dark]) == "low"
 
 

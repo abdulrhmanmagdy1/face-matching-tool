@@ -57,7 +57,8 @@ Open http://localhost:7860. The same image runs on Hugging Face Spaces
 ```
 
 `band` is `high` (similarity ≥ 0.40), `inconclusive` (0.20–0.40) or `low`
-(< 0.20). It is for display only; `match` uses the 0.30 threshold.
+(< 0.20). `high` is capped at `inconclusive` when either face is blurry, too
+dark or overexposed. It is for display only; `match` uses the 0.30 threshold.
 
 Errors return HTTP 422 (or 503 when the models are unavailable):
 

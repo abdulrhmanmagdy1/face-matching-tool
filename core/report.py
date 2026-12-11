@@ -97,7 +97,7 @@ def build_report(result, image1, image2, out_path, labels=None):
         ("Similarity", f"{result['similarity']:.1%}"),
         ("Cosine similarity", f"{1 - result['distance']:.4f}"),
         ("Cosine distance", f"{result['distance']:.4f}"),
-        ("Match threshold", f"{result['threshold']:.2f}"),
+        ("Match threshold", f"{result['threshold']:.0%}"),
     ]
     for k, (name, value) in enumerate(rows):
         y = H - 520 - 16 * k

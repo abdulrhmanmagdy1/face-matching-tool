@@ -107,6 +107,9 @@ three bands. The binary decision is unchanged at 0.30.
 | 0.20 – 0.40 | Inconclusive (manual review advised) | 0.8% of genuine, 0.1% of impostor pairs |
 | < 0.20 | No match | 99.9% of impostor pairs |
 
+The high band is capped at inconclusive when either face is blurry, too dark
+or overexposed (Section 4), since those checks mean the score may be unreliable.
+
 **Reproducing.** Download `lfw.tgz` and `pairs.txt` from the LFW site
 (http://vis-www.cs.umass.edu/lfw/; mirrored at
 https://ndownloader.figshare.com/files/5976018 and
