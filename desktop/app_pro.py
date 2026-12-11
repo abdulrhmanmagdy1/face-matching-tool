@@ -7,14 +7,18 @@ Run from the repository root:
     python desktop/app_pro.py
 """
 
+import os
+from datetime import datetime
+from tkinter import filedialog
+
 import customtkinter as ctk
 from PIL import Image, ImageDraw
 
 from app_basic import (
     ACCENT, ACCENT_TINT, BORDER, CARD_WIDTH, MATCH_COLOR, MUTED, NO_MATCH_COLOR, PREVIEW_SIZE, TEXT,
-    App, FacePanel, main, make_button,
+    App, FacePanel, main, make_button, message_of,
 )
-from core import confidence_band
+from core import build_report, confidence_band
 
 SMALL_MATCH_COLOR = "#1A7F37"  # darker green: AA contrast for small text
 INCONCLUSIVE_COLOR = "#B26A00"
@@ -93,11 +97,16 @@ class ProApp(App):
         self.warnings.pack(after=self.tech, padx=16, pady=(6, 0))
         self.actions = ctk.CTkFrame(self.card, fg_color="transparent")
         self.actions.pack(side="bottom", pady=(0, 14))
+        self.export_btn = make_button(self.actions, "Export PDF report", self.export_report, width=CARD_WIDTH - 40)
+        self.export_btn.pack(pady=(0, 8))
         self.new_btn = make_button(self.actions, "New comparison", self.new_comparison, width=CARD_WIDTH - 40)
         self.new_btn.pack()
+        self.last = None  # (result, image1, image2) of the result on screen
 
     def show_result(self, r):
         super().show_result(r)
+        self.last = (r, *(p.image for p in self.panels))
+        self.update_compare_state()
         if r["match"]:
             self.verdict.configure(text="✓ MATCH", text_color=MATCH_COLOR)
         else:
@@ -118,6 +127,8 @@ class ProApp(App):
 
     def clear_result(self):
         super().clear_result()
+        self.last = None
+        self.detail.configure(text_color=MUTED)
         for label in (self.band, self.warnings):
             label.configure(text="")
         for panel in self.panels:
@@ -127,6 +138,27 @@ class ProApp(App):
     def update_compare_state(self):
         super().update_compare_state()
         set_secondary(self.new_btn, not self.busy and any(p.image is not None for p in self.panels))
+        set_secondary(self.export_btn, not self.busy and self.last is not None)
+
+    def export_report(self):
+        if self.last is None or self.busy:
+            return
+        out = filedialog.asksaveasfilename(
+            title="Export PDF report", defaultextension=".pdf", filetypes=[("PDF", "*.pdf")],
+            initialfile=f"face-comparison-{datetime.now():%Y%m%d-%H%M%S}.pdf",
+        )
+        if not out:
+            return
+        # Runs on the UI thread: a one-page report takes well under a second.
+        self.configure(cursor="watch")
+        self.update_idletasks()
+        try:
+            build_report(*self.last, out)
+            self.detail.configure(text=f"Report saved: {os.path.basename(out)}", text_color=MUTED)
+        except Exception as exc:
+            self.detail.configure(text=f"Could not save the report: {message_of(exc)}", text_color=NO_MATCH_COLOR)
+        finally:
+            self.configure(cursor="")
 
     def new_comparison(self):
         if self.busy:
