@@ -175,7 +175,7 @@ class App(ctk.CTk):
         self.sim_label.pack(side="left")
         self.sim_value = ctk.CTkLabel(sim, text="", text_color=TEXT, font=ctk.CTkFont(family=MONO_FONT, size=13), height=20)
         self.sim_value.pack(side="left", padx=(6, 0))
-        self.tech = caption(self.card, font=ctk.CTkFont(family=MONO_FONT, size=11))
+        self.tech = caption(self.card, font=ctk.CTkFont(family=MONO_FONT, size=11), wraplength=CARD_WIDTH - 32)
         self.tech.pack()
         self.detail = ctk.CTkLabel(
             self.card, text="", text_color=MUTED, font=ctk.CTkFont(size=12),
@@ -250,7 +250,7 @@ class App(ctk.CTk):
     def model_failed(self, exc):
         self.loading = False
         self.update_compare_state()
-        self.show_error(f"Could not load the face models: {message_of(exc)}")
+        self.show_failure(exc)
 
     # ---- UI actions ------------------------------------------------------
 
@@ -311,27 +311,23 @@ class App(ctk.CTk):
     def compare_failed(self, exc):
         self.busy = False
         self.update_compare_state()
-        if not isinstance(exc, FaceError):
-            self.show_error(f"Comparison failed: {message_of(exc)}")
-            return
-        if exc.code == "model_missing":
-            self.show_error(message_of(exc))
-            return
-        text, short = {
-            "invalid_image": ("the image could not be read.", "Image could not be read"),
-            "no_face": ("no face was detected. Use a clearer, front-facing photo.", "No face detected"),
-        }.get(exc.code, (message_of(exc), "Problem with this image"))
-        if exc.index:
-            self.show_error(f"Face {exc.index}: {text}")
-            self.panels[exc.index - 1].set_error(short)
-        else:
-            self.show_error(text)
+        self.show_failure(exc)
 
-    def show_error(self, text):
+    def show_failure(self, exc):
+        if not isinstance(exc, FaceError):
+            self.show_error(f"Something went wrong: {message_of(exc)}")
+            return
+        # Core messages already name the image; detail is optional technical text (e.g. the models folder).
+        self.show_error(exc.message, getattr(exc, "detail", None))
+        if exc.index:
+            self.panels[exc.index - 1].set_error("No face detected" if exc.code == "no_face" else "Image could not be used")
+
+    def show_error(self, text, detail=None):
         # An error is not a verdict: neutral heading, explanation below.
         self.clear_result()
         self.verdict.configure(text="Can't compare", text_color=TEXT, font=ctk.CTkFont(size=20, weight="bold"))
         self.detail.configure(text=text)
+        self.tech.configure(text=detail or "")
 
     def clear_result(self):
         self.verdict.configure(text="", font=ctk.CTkFont(size=30, weight="bold"))
