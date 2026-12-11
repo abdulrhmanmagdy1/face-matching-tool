@@ -216,6 +216,8 @@ def message_of(exc):
 def main():
     ctk.set_appearance_mode("light")
     App().mainloop()
+    # Skip joining the worker thread, which may still be downloading models after the window closes.
+    os._exit(0)
 
 
 if __name__ == "__main__":
