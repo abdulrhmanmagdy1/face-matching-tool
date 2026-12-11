@@ -16,7 +16,7 @@ from PIL import Image, ImageOps
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from core import FaceError, FaceMatcher, ensure_models  # noqa: E402
+from core import FaceError, FaceMatcher  # noqa: E402
 
 ACCENT = "#0165B4"
 ACCENT_HOVER = "#014F8C"
@@ -129,8 +129,7 @@ class App(ctk.CTk):
         if self.matcher is None:
             self.progress = "Loading face models..."
             try:
-                ensure_models(self.on_progress)
-                self.matcher = FaceMatcher()
+                self.matcher = FaceMatcher(progress_cb=self.on_progress)
             finally:
                 self.progress = ""
         return self.matcher
@@ -191,14 +190,14 @@ class App(ctk.CTk):
         if not isinstance(exc, FaceError):
             self.show_error(f"Comparison failed: {message_of(exc)}")
             return
-        # FaceError.index (1 or 2) names the offending image when the core provides it.
-        who = f"Face {exc.index}: " if getattr(exc, "index", None) in (1, 2) else ""
+        if exc.code == "model_missing":
+            self.show_error(message_of(exc))
+            return
         text = {
             "invalid_image": "the image could not be read.",
             "no_face": "no face was detected. Use a clearer, front-facing photo.",
-            "model_missing": "the face models are not available.",
-        }.get(getattr(exc, "code", None), message_of(exc))
-        self.show_error(who + text)
+        }.get(exc.code, message_of(exc))
+        self.show_error(f"Face {exc.index}: {text}" if exc.index else text)
 
     def show_error(self, text):
         self.result.configure(text="Error", text_color=ERROR_COLOR)
