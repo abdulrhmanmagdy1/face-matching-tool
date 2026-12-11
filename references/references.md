@@ -8,7 +8,7 @@ published work behind each one. Numbered citations refer to the
 
 ```
 image -> SCRFD face detection + 5 landmarks -> similarity-transform alignment (112x112)
-      -> ArcFace embedding (512-d, L2-normalised) -> cosine similarity -> threshold -> Match / No Match
+      -> ArcFace embedding (512-d, L2-normalized) -> cosine similarity -> threshold -> Match / No Match
 ```
 
 Both models are pretrained and used for inference only, through ONNX Runtime.
@@ -17,7 +17,8 @@ No training is performed.
 ## 1. Face embedding: ArcFace
 
 **Decision.** Faces are represented by 512-dimensional embeddings from an
-ArcFace-trained ResNet-50 (`w600k_r50.onnx`, trained on WebFace600K [7]).
+ArcFace-trained ResNet-50 (`w600k_r50.onnx`, trained on WebFace600K, a subset
+of WebFace260M [7]).
 
 **Rationale.**
 - FaceNet [1] established the approach of mapping faces to a compact embedding
@@ -28,14 +29,15 @@ ArcFace-trained ResNet-50 (`w600k_r50.onnx`, trained on WebFace600K [7]).
   outperforms triplet-loss and earlier margin-based losses on LFW, CFP-FP,
   AgeDB, MegaFace and IJB-B/C [2].
 - Because ArcFace is trained on angles, cosine similarity between
-  L2-normalised embeddings is the natural comparison metric (Section 3).
+  L2-normalized embeddings is the natural comparison metric (Section 3).
 
 ## 2. Face detection and alignment: SCRFD + 5-point similarity transform
 
 **Decision.** Faces are detected with SCRFD (`det_10g.onnx`) [4], which also
 predicts five landmarks (eyes, nose tip, mouth corners). Each face is aligned
-to the canonical 112x112 ArcFace template with a least-squares similarity
-transform (rotation, uniform scale, translation) [9]. When several faces are
+to the canonical 112x112 ArcFace template with a similarity transform
+(rotation, uniform scale, translation) estimated from the five landmark
+pairs [9]. When several faces are
 present, the largest one is used, and this is reported to the user.
 
 **Rationale.**
@@ -55,8 +57,9 @@ present, the largest one is used, and this is reported to the user.
 
 ## 3. Comparison metric and decision threshold
 
-**Decision.** Similarity is the cosine of the two L2-normalised embeddings
-(range -1..1; distance = 1 - similarity). The decision is
+**Decision.** The score is the cosine of the two L2-normalized embeddings.
+The reported similarity is the cosine clamped to [0, 1]; the reported
+distance is 1 - cosine (unclamped). The decision is
 **Match if similarity >= 0.30**.
 
 **Rationale.** A verification threshold trades false matches (FMR / FAR)
@@ -78,7 +81,7 @@ on the LFW [8] standard verification protocol: 6,000 pairs (3,000 genuine,
 | At threshold 0.30: FAR | 0.00% (0 / 3,000 impostor pairs) |
 | At threshold 0.30: FRR | 0.47% |
 
-LFW images are centred crops that often contain other people, so the
+LFW images are centered crops that often contain other people, so the
 calibration selects the face nearest the image centre, as is conventional for
 LFW. The application instead uses the largest face, since the user supplies a
 photo of the subject. With largest-face selection on LFW, FRR at 0.30 is 5.7%
@@ -103,10 +106,12 @@ reported in three bands. The binary decision is unchanged at 0.30.
 
 ## 4. Image quality gating
 
-**Decision.** Before comparison, each image is checked for: presence of a
-face, detector confidence, face size in pixels, sharpness (variance of the
-Laplacian [10]), brightness, and approximate head pose (from the landmark
-geometry). Failing checks do not change the decision. They raise a
+**Decision.** Each image must contain a face found at the detector's 0.5
+score threshold; otherwise the comparison stops with an error. The selected
+face is then checked for: face size in pixels, sharpness (variance of the
+Laplacian [10] on the aligned crop), brightness, approximate head yaw
+(frontality, from the nose offset relative to the eyes), and whether several
+faces were found. Failing checks do not change the decision. They raise a
 reliability warning next to it.
 
 **Rationale.**
@@ -118,8 +123,7 @@ reliability warning next to it.
   lightweight subset of those components.
 - The variance of the Laplacian is a standard, fast focus measure [10].
 - Surfacing quality next to the score, rather than hiding it, lets the user
-  judge how much weight to give a result. This is standard practice in
-  forensic comparison.
+  judge how much weight to give a result.
 
 ## Model license
 
@@ -130,7 +134,7 @@ states that these pretrained models and their training data are available
 is licensed separately (see `LICENSE`). The model weights are not part of this
 repository; they are downloaded from the InsightFace release on first run or
 bundled with the installers under the same terms. Commercial use requires a
-licence from the model authors.
+license from the model authors.
 
 ## Bibliography
 
@@ -140,7 +144,7 @@ licence from the model authors.
    Loss for Deep Face Recognition.* CVPR 2019. arXiv:1801.07698.
 3. J. Deng, J. Guo, E. Ververas, I. Kotsia, S. Zafeiriou. *RetinaFace:
    Single-Shot Multi-Level Face Localisation in the Wild.* CVPR 2020.
-   arXiv:1905.00641.
+   doi:10.1109/CVPR42600.2020.00525. arXiv:1905.00641.
 4. J. Guo, J. Deng, A. Lattas, S. Zafeiriou. *Sample and Computation
    Redistribution for Efficient Face Detection.* arXiv:2105.04714, 2021
    (ICLR 2022).
@@ -161,9 +165,9 @@ licence from the model authors.
 10. J. L. Pech-Pacheco, G. Cristóbal, J. Chamorro-Martínez,
     J. Fernández-Valdivia. *Diatom Autofocusing in Brightfield Microscopy: a
     Comparative Study.* ICPR 2000.
-11. ISO/IEC 29794-5. *Information technology — Biometric sample quality —
+11. ISO/IEC 29794-5:2025. *Information technology — Biometric sample quality —
     Part 5: Face image data.*
-12. ISO/IEC 19795-1. *Information technology — Biometric performance testing
+12. ISO/IEC 19795-1:2021. *Information technology — Biometric performance testing
     and reporting — Part 1: Principles and framework.* (Definitions of FMR /
     FNMR.)
 13. InsightFace: 2D and 3D Face Analysis Project — model zoo and license.
