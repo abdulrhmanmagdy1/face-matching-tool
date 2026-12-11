@@ -18,12 +18,18 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import FaceError, FaceMatcher, ensure_models  # noqa: E402
 
-ACCENT = "#1565C0"
-ACCENT_HOVER = "#0D47A1"
-MATCH_COLOR = "#2E7D32"
+ACCENT = "#0165B4"
+ACCENT_HOVER = "#014F8C"
+ACCENT_TINT = "#E6F0F8"
+BACKGROUND = "#FFFFFF"
+PANEL = "#F5F7FA"
+BORDER = "#D9DEE5"
+TEXT = "#1A1F26"
+MUTED = "#5B6573"
+MATCH_COLOR = "#1E8E3E"
 NO_MATCH_COLOR = "#C62828"
-ERROR_COLOR = "#E65100"
-MUTED = "#5F6B7A"
+ERROR_COLOR = "#B26A00"
+MONO_FONT = "Menlo" if sys.platform == "darwin" else "Consolas"
 PREVIEW_SIZE = (320, 320)
 FILE_TYPES = [("Images", "*.jpg *.jpeg *.png *.bmp *.webp"), ("All files", "*.*")]
 
@@ -38,17 +44,17 @@ def load_preview(path):
 
 class FacePanel(ctk.CTkFrame):
     def __init__(self, master, title, on_select):
-        super().__init__(master, corner_radius=12)
+        super().__init__(master, corner_radius=12, fg_color=PANEL, border_width=1, border_color=BORDER)
         self.title = title
         self.path = None
-        ctk.CTkLabel(self, text=title, font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(14, 8))
+        ctk.CTkLabel(self, text=title, text_color=TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(pady=(14, 8))
         self.preview = ctk.CTkLabel(
             self, text="No image selected", text_color=MUTED,
             width=PREVIEW_SIZE[0], height=PREVIEW_SIZE[1],
-            fg_color=("#EEF2F7", "#2B2F36"), corner_radius=8,
+            fg_color=ACCENT_TINT, corner_radius=8,
         )
         self.preview.pack(padx=16)
-        self.name = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=12))
+        self.name = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=11))
         self.name.pack(pady=(6, 0))
         ctk.CTkButton(
             self, text=f"Select {title}", command=on_select,
@@ -65,11 +71,12 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("Face Matching Tool")
+        self.configure(fg_color=BACKGROUND)
         self.resizable(False, False)
         self.matcher = None
         self.pool = ThreadPoolExecutor(max_workers=1)  # serializes model loading and comparisons
 
-        ctk.CTkLabel(self, text="Face Matching", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(18, 2))
+        ctk.CTkLabel(self, text="Face Matching", text_color=TEXT, font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(18, 2))
         ctk.CTkLabel(self, text="Select two face images and compare them.", text_color=MUTED).pack()
 
         row = ctk.CTkFrame(self, fg_color="transparent")
@@ -90,7 +97,7 @@ class App(ctk.CTk):
 
         self.result = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=30, weight="bold"))
         self.result.pack(pady=(14, 0))
-        self.detail = ctk.CTkLabel(self, text="", text_color=MUTED, wraplength=640)
+        self.detail = ctk.CTkLabel(self, text="", text_color=MUTED, wraplength=640, font=ctk.CTkFont(size=13))
         self.detail.pack(pady=(0, 6))
         self.status = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=12))
         self.status.pack(pady=(0, 12))
@@ -172,7 +179,7 @@ class App(ctk.CTk):
             self.result.configure(text="Match", text_color=MATCH_COLOR)
         else:
             self.result.configure(text="No Match", text_color=NO_MATCH_COLOR)
-        self.detail.configure(text=f"Similarity {r['similarity']:.0%}")
+        self.detail.configure(text=f"Similarity {r['similarity']:.1%}", font=ctk.CTkFont(family=MONO_FONT, size=13))
 
     def compare_failed(self, exc):
         self.busy = False
@@ -184,14 +191,14 @@ class App(ctk.CTk):
         who = f"Face {exc.index}: " if getattr(exc, "index", None) in (1, 2) else ""
         text = {
             "invalid_image": "the image could not be read.",
-            "no_face": "no face was detected in the image.",
+            "no_face": "no face was detected. Use a clearer, front-facing photo.",
             "model_missing": "the face models are not available.",
         }.get(getattr(exc, "code", None), message_of(exc))
         self.show_error(who + text)
 
     def show_error(self, text):
         self.result.configure(text="Error", text_color=ERROR_COLOR)
-        self.detail.configure(text=text)
+        self.detail.configure(text=text, font=ctk.CTkFont(size=13))
 
     def clear_result(self):
         self.result.configure(text="")
