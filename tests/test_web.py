@@ -65,6 +65,21 @@ def test_report_pdf(client):
     assert res.status_code == 200 and res.content.startswith(b"%PDF")
 
 
+def test_report_labels_uploads_by_filename(client, monkeypatch):
+    import web.server as server
+
+    seen = {}
+    real = server.build_report
+
+    def spy(*args):
+        seen["labels"] = args[4]
+        return real(*args)
+
+    monkeypatch.setattr(server, "build_report", spy)
+    res = client.post("/api/report", files=upload(DATA / "obama_2009.jpg", DATA / "obama_2012.jpg"))
+    assert res.status_code == 200 and seen["labels"] == ("File: face1.jpg", "File: face2.jpg")
+
+
 def test_oversized_body_rejected_early(client):
     res = client.post("/api/compare", files=upload(b"0" * (22 * 1024 * 1024), DATA / "obama_2012.jpg"))
     assert res.status_code == 413 and res.json()["code"] == "too_large"

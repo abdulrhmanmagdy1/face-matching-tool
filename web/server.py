@@ -77,7 +77,7 @@ def decode(data, index):
     return img
 
 
-def analyze(data1, data2, report=False):
+def analyze(data1, data2, report=False, labels=None):
     """Decode, compare and optionally render the PDF, all under the lock so peak memory stays bounded."""
     if state["matcher"] is None:
         err = state["error"]
@@ -87,13 +87,13 @@ def analyze(data1, data2, report=False):
     with lock:
         img1, img2 = decode(data1, 1), decode(data2, 2)
         result = state["matcher"].compare(img1, img2)
-        result["band"] = confidence_band(result["similarity"])
+        result["band"] = confidence_band(result["similarity"], result["quality"])
         if not report:
             return result
         fd, out = tempfile.mkstemp(suffix=".pdf")
         os.close(fd)
         try:
-            build_report(result, img1, img2, out)
+            build_report(result, img1, img2, out, labels)
             return Path(out).read_bytes()
         finally:
             os.remove(out)  # nothing about the request outlives it on disk
@@ -115,7 +115,8 @@ async def compare(face1: UploadFile = File(...), face2: UploadFile = File(...)):
 @api.post("/api/report")
 async def report(face1: UploadFile = File(...), face2: UploadFile = File(...)):
     data1, data2 = await read_image(face1, 1), await read_image(face2, 2)
-    pdf = await run_in_threadpool(analyze, data1, data2, True)
+    labels = (f"File: {face1.filename}", f"File: {face2.filename}")
+    pdf = await run_in_threadpool(analyze, data1, data2, True, labels)
     return Response(
         pdf, media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="face-comparison-report.pdf"'},
