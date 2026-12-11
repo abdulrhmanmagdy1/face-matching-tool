@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.DS_Store
+build/
+dist/
+*.spec
+.env
+# large model weights — fetched/bundled at build time, not committed
+*.onnx
+models/
+~*
+node_modules/
