@@ -33,8 +33,10 @@ Run the tests with `pytest` (see `tests/README.md`).
 See the latest [Releases](../../releases) for macOS (.dmg) and Windows (.exe),
 or the download page.
 
-## Web demo
-A phone-friendly demo is in `web/` (FastAPI). See `web/README` once available.
+## Web app
+The same engine runs in the browser on desktop and mobile, including camera
+capture and the PDF report: `uvicorn web.server:app --port 8000`. See
+[web/README.md](web/README.md) for Docker and the HTTP API.
 
 ## How it works
 image -> face detection + landmarks -> align & crop -> ArcFace embedding ->
@@ -51,7 +53,7 @@ this repository covers the source code, not the model weights.
 ```
 core/        matching engine (detector, aligner, embedder, matcher, quality)
 desktop/     app_basic.py (spec) · app_pro.py (extended)
-web/         FastAPI + static UI (phone demo)
+web/         FastAPI + static UI (browser app)
 packaging/   PyInstaller specs
 references/  papers and design notes
 ```
