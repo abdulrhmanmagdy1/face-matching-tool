@@ -6,6 +6,7 @@ two files used here are extracted.
 """
 
 import hashlib
+import http.client
 import os
 import sys
 import tempfile
@@ -79,6 +80,8 @@ def _download(folder, progress_cb):
             with zipfile.ZipFile(pack) as zf:
                 for name, (size, sha) in MODELS.items():
                     member = next(m for m in zf.namelist() if m.rsplit("/", 1)[-1] == name)
+                    if zf.getinfo(member).file_size != size:
+                        raise FaceError("model_missing", f"Downloaded model {name} has an unexpected size.")
                     staged = Path(tmp) / name
                     with zf.open(member) as src, open(staged, "wb") as dst:
                         while chunk := src.read(1 << 20):
@@ -88,7 +91,7 @@ def _download(folder, progress_cb):
                     os.replace(staged, folder / name)
     except FaceError:
         raise
-    except (OSError, zipfile.BadZipFile, StopIteration) as exc:
+    except (OSError, http.client.HTTPException, zipfile.BadZipFile, StopIteration) as exc:
         raise FaceError(
             "model_missing",
             "Face models are missing and could not be downloaded. Check the internet "
