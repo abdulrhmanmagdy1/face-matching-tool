@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-MIN_FACE_PX = 80        # shorter bbox side, in source pixels
+MIN_FACE_PX = 50        # shorter bbox side, in source px; ArcFace aligns to 112 px and ~50 px LFW faces verify well
 MIN_SHARPNESS = 60.0    # Laplacian variance of the aligned 112x112 crop
 BRIGHTNESS_RANGE = (50, 205)
 MAX_YAW_RATIO = 0.25    # nose offset from the eye midpoint, relative to eye distance

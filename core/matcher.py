@@ -17,10 +17,19 @@ THRESHOLD = 0.30
 MIN_IMAGE_PX = 16
 
 
-def confidence_band(similarity):
-    """Display-only confidence band; the decision itself uses THRESHOLD."""
+# Warning prefixes (from quality.assess) that make a "high" band misleading.
+UNRELIABLE = ("blurry", "dark", "overexposed")
+
+
+def confidence_band(similarity, quality=None):
+    """Display-only confidence band; the decision itself uses THRESHOLD.
+
+    quality: optional per-face list from compare(); a blur or brightness
+    warning on any face caps "high" at "inconclusive".
+    """
     if similarity >= 0.40:
-        return "high"
+        unreliable = any(w.startswith(UNRELIABLE) for q in quality or () for w in q["warnings"])
+        return "inconclusive" if unreliable else "high"
     return "inconclusive" if similarity >= 0.20 else "low"
 
 

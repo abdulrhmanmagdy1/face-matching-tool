@@ -87,6 +87,16 @@ def test_confidence_band_boundaries():
     ]
 
 
+def test_confidence_band_capped_by_quality():
+    from core import confidence_band
+
+    ok, dark = {"warnings": ["small face (40 px) \u2014 x"]}, {"warnings": ["dark face \u2014 x"]}
+    assert confidence_band(0.62, [ok, ok]) == "high"
+    assert confidence_band(0.62, [ok, dark]) == "inconclusive"
+    assert confidence_band(0.62, [{"warnings": ["blurry face \u2014 x"]}, ok]) == "inconclusive"
+    assert confidence_band(0.10, [dark, dark]) == "low"
+
+
 def test_build_report_writes_pdf(matcher, tmp_path):
     import cv2
 

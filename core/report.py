@@ -86,7 +86,7 @@ def build_report(result, image1, image2, out_path, labels=None):
     _rule(c, m, H - 495, W - m)
 
     # Decision
-    label, color = BANDS[confidence_band(result["similarity"])]
+    label, color = BANDS[confidence_band(result["similarity"], result["quality"])]
     c.setFillColor(GREEN if result["match"] else RED)
     c.setFont("Helvetica-Bold", 30)
     c.drawString(m, H - 540, "MATCH" if result["match"] else "NO MATCH")

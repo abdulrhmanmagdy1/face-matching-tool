@@ -87,7 +87,7 @@ def analyze(data1, data2, report=False):
     with lock:
         img1, img2 = decode(data1, 1), decode(data2, 2)
         result = state["matcher"].compare(img1, img2)
-        result["band"] = confidence_band(result["similarity"])
+        result["band"] = confidence_band(result["similarity"], result["quality"])
         if not report:
             return result
         fd, out = tempfile.mkstemp(suffix=".pdf")
