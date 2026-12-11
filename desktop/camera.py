@@ -6,14 +6,14 @@ import cv2
 import customtkinter as ctk
 from PIL import Image
 
-from app_basic import MUTED, make_button
+from app_basic import BACKGROUND, MUTED, make_button, set_enabled, set_secondary
 
 VIEW_SIZE = (480, 360)
 
 
 class CameraDialog(ctk.CTkToplevel):
     def __init__(self, master, title):
-        super().__init__(master)
+        super().__init__(master, fg_color=BACKGROUND)
         self.title(title)
         self.resizable(False, False)
         self.frame = None  # latest BGR frame
@@ -25,7 +25,9 @@ class CameraDialog(ctk.CTkToplevel):
         row.pack(pady=(0, 16))
         self.capture_btn = make_button(row, "Take photo", self.take)
         self.capture_btn.pack(side="left", padx=6)
-        make_button(row, "Cancel", self.close).pack(side="left", padx=6)
+        cancel = make_button(row, "Cancel", self.close)
+        set_secondary(cancel, True)
+        cancel.pack(side="left", padx=6)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.bind("<Return>", lambda _: self.take())
         self.bind("<Escape>", lambda _: self.close())
@@ -38,7 +40,7 @@ class CameraDialog(ctk.CTkToplevel):
         # DirectShow on Windows: the default MSMF backend can block the UI thread for seconds.
         self.cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(0)
         if not self.cap.isOpened():
-            self.capture_btn.configure(state="disabled")
+            set_enabled(self.capture_btn, False)
             self.view.configure(text="No camera available.\nCheck that one is connected and that\nthis app is allowed to use it.")
             return
         self.grab_set()

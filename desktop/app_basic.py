@@ -76,6 +76,14 @@ def set_enabled(btn, enabled):
     btn.configure(state="normal" if enabled else "disabled", fg_color=ACCENT if enabled else BORDER)
 
 
+def set_secondary(btn, enabled):
+    """Text-style secondary action, so Compare stays the one primary button."""
+    btn.configure(
+        state="normal" if enabled else "disabled", fg_color=ACCENT_TINT if enabled else "transparent",
+        hover_color=BORDER, text_color=ACCENT,
+    )
+
+
 def caption(master, text="", font=None, **kwargs):
     return ctk.CTkLabel(master, text=text, text_color=MUTED, font=font or ctk.CTkFont(size=11), height=16, **kwargs)
 
@@ -180,7 +188,7 @@ class App(ctk.CTk):
             self.card, text="", text_color=MUTED, font=ctk.CTkFont(size=12),
             wraplength=CARD_WIDTH - 32, justify="left",
         )
-        self.detail.pack(padx=16, pady=(4, 0))
+        self.detail.pack(padx=16, pady=(4, 8))
 
     # ---- background work -------------------------------------------------
 
@@ -302,8 +310,8 @@ class App(ctk.CTk):
         else:
             self.verdict.configure(text="No Match", text_color=NO_MATCH_COLOR)
         self.sim_label.configure(text="Similarity")
-        self.sim_value.configure(text=f"{r['similarity']:.1%}")
-        self.tech.configure(text=f"cosine {1 - r['distance']:.3f} · threshold {r['threshold']:.2f}")
+        self.sim_value.configure(text=f"{r['similarity']:.1%}  (match ≥ {r['threshold']:.0%})")
+        self.tech.configure(text=f"cosine {1 - r['distance']:.3f} · distance {r['distance']:.3f}")
         notes = [f"Note (Face {i}): {w}" for i, q in enumerate(r["quality"], start=1) for w in q["warnings"]]
         self.detail.configure(text=notes[0] if notes else "")  # first quality warning only, so the result is not misread
 

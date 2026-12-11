@@ -16,8 +16,8 @@ import cv2
 from PIL import Image, ImageDraw
 
 from app_basic import (
-    ACCENT, ACCENT_TINT, BORDER, CARD_WIDTH, MATCH_COLOR, MUTED, NO_MATCH_COLOR, PREVIEW_SIZE, TEXT,
-    App, FacePanel, main, make_button, message_of,
+    ACCENT, BORDER, CARD_WIDTH, MATCH_COLOR, MUTED, NO_MATCH_COLOR, PREVIEW_SIZE, TEXT,
+    App, FacePanel, main, make_button, message_of, set_secondary,
 )
 from core import build_report, confidence_band
 
@@ -40,14 +40,6 @@ def draw_face(img, face):
     for x, y in face["landmarks"]:
         draw.ellipse([x * k - 3, y * k - 3, x * k + 3, y * k + 3], fill="white", outline=ACCENT)
     return preview
-
-
-def set_secondary(btn, enabled):
-    """Text-style secondary action, so Compare stays the one primary button."""
-    btn.configure(
-        state="normal" if enabled else "disabled", fg_color=ACCENT_TINT if enabled else "transparent",
-        hover_color=BORDER, text_color=ACCENT,
-    )
 
 
 def dashed_frame(size, dash=8, inset=10):
@@ -94,7 +86,6 @@ class ProApp(App):
         wrap = CARD_WIDTH - 32
         self.band = ctk.CTkLabel(self.card, text="", font=ctk.CTkFont(size=13, weight="bold"), wraplength=wrap, height=20)
         self.band.pack(after=self.verdict)
-        self.tech.configure(justify="center", height=32)
         self.warnings = ctk.CTkLabel(
             self.card, text="", text_color=MUTED, font=ctk.CTkFont(size=12), wraplength=wrap, justify="left",
         )
@@ -117,13 +108,12 @@ class ProApp(App):
             self.verdict.configure(text="✕ NO MATCH", text_color=NO_MATCH_COLOR)
         label, color = BANDS[confidence_band(r["similarity"])]
         self.band.configure(text=label, text_color=color)
-        self.tech.configure(
-            text=f"cosine {1 - r['distance']:.3f} · distance {r['distance']:.3f}\nthreshold {r['threshold']:.2f}"
-        )
         for panel, face in zip(self.panels, r["faces"]):
             img = draw_face(panel.full, face)
             panel.preview.configure(image=ctk.CTkImage(img, size=img.size))
         lines = [f"Face {i}: {w}" for i, q in enumerate(r["quality"], start=1) for w in q["warnings"]]
+        if len(lines) > 3:  # keep the card a fixed size; the report lists every warning
+            lines = lines[:3] + [f"+{len(lines) - 3} more (see report)"]
         self.warnings.configure(
             text="\n".join(lines) or "No image quality issues found.", text_color=TEXT if lines else MUTED,
         )
