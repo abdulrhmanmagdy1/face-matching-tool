@@ -69,9 +69,14 @@ def test_model_missing_offline(tmp_path, monkeypatch):
     monkeypatch.setenv("FMT_MODELS_DIR", str(tmp_path))
     monkeypatch.setattr(models, "USER_CACHE", tmp_path)
     monkeypatch.setattr(models, "PACK_URL", "http://127.0.0.1:9/buffalo_l.zip")
+    leftover = tmp_path / ".buffalo_l.zip.part"
+    leftover.write_bytes(b"partial")  # as if a previous download was killed
     with pytest.raises(FaceError) as err:
         models.ensure_models()
-    assert (err.value.code, err.value.index) == ("model_missing", None)
+    e = err.value
+    assert (e.code, e.index) == ("model_missing", None)
+    assert e.message == models.DOWNLOAD_FAILED and str(tmp_path) in e.detail
+    assert list(tmp_path.iterdir()) == []  # no partial files left behind
 
 
 def test_confidence_band_boundaries():
@@ -101,3 +106,16 @@ def test_build_report_large_image_stays_small(matcher, tmp_path):
     big = cv2.resize(cv2.imread(str(DATA / "obama_2009.jpg")), (4400, 6000), interpolation=cv2.INTER_CUBIC)
     out = build_report(matcher.compare(big, DATA / "obama_2012.jpg"), big, DATA / "obama_2012.jpg", tmp_path / "big.pdf")
     assert out.stat().st_size < 2_000_000
+
+
+def test_unsupported_format_and_too_small(matcher, tmp_path):
+    import cv2
+
+    ico = tmp_path / "icon.ico"
+    ico.write_bytes(b"\x00\x00\x01\x00" + bytes(60))
+    tiny = tmp_path / "tiny.png"
+    cv2.imwrite(str(tiny), np.zeros((15, 12, 3), np.uint8))
+    for bad, words in ((ico, "unsupported"), (tiny, "too small")):
+        with pytest.raises(FaceError) as err:
+            matcher.compare(bad, DATA / "obama_2009.jpg")
+        assert (err.value.code, err.value.index) == ("invalid_image", 1) and words in err.value.message

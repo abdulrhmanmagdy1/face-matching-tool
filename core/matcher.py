@@ -14,6 +14,7 @@ from .quality import assess
 
 # Match when cosine similarity >= THRESHOLD. Calibrated on LFW (6000 pairs): max impostor 0.244.
 THRESHOLD = 0.30
+MIN_IMAGE_PX = 16
 
 
 def confidence_band(similarity):
@@ -33,7 +34,8 @@ class FaceMatcher:
         except Exception as exc:  # onnxruntime raises its own types (e.g. InvalidProtobuf)
             raise FaceError(
                 "model_missing",
-                f"Face models in {folder} are corrupt. Delete that folder to download them again.",
+                "The face models are damaged. Delete the models folder and restart to download them again.",
+                detail=f"models folder: {folder}",
             ) from exc
         self.threshold = THRESHOLD
 
@@ -86,6 +88,12 @@ def load_image(image, index):
             img = None
     else:
         img = None
-    if img is None or min(img.shape[:2]) < 16:
-        raise FaceError("invalid_image", f"Image {index} could not be read as a picture.", index)
+    if img is None:
+        if isinstance(image, (str, Path)) and Path(image).is_file() and Path(image).stat().st_size:
+            message = f"Image {index} is in an unsupported format. Use JPEG, PNG, BMP, TIFF or WebP."
+        else:
+            message = f"Image {index} could not be read as a picture."
+        raise FaceError("invalid_image", message, index)
+    if min(img.shape[:2]) < MIN_IMAGE_PX:
+        raise FaceError("invalid_image", f"Image {index} is too small (minimum {MIN_IMAGE_PX} px).", index)
     return img
