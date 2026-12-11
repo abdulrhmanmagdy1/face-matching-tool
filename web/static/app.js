@@ -5,10 +5,6 @@ const BAND_LABELS = {
   inconclusive: "Inconclusive — manual review recommended",
   low: "Low similarity",
 };
-const ERROR_TEXT = {
-  invalid_image: "the image could not be read.",
-  no_face: "no face was detected. Use a clearer, front-facing photo.",
-};
 const SVG_NS = "http://www.w3.org/2000/svg";
 const touchDevice = matchMedia("(pointer: coarse)").matches;
 
@@ -149,8 +145,7 @@ $("compare").addEventListener("click", async () => {
   try {
     showResult(await (await post("/api/compare")).json());
   } catch (err) {
-    const text = ERROR_TEXT[err.code];
-    showError(text && err.face ? `Face ${err.face}: ${text}` : err.message, err.face);
+    showError(err.message, err.face);  // server messages already name the failing face
   } finally {
     busy = false;
     updateCompare();
