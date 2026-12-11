@@ -34,19 +34,18 @@ PREVIEW_SIZE = (260, 260)
 FILE_TYPES = [("Images", "*.jpg *.jpeg *.png *.bmp *.webp"), ("All files", "*.*")]
 
 
-def load_preview(path):
-    """Open an image for preview; raises on unreadable or non-image files."""
+def open_image(path):
+    """Open an image as upright RGB; raises on unreadable or non-image files."""
     with Image.open(path) as img:
-        img = ImageOps.exif_transpose(img).convert("RGB")
-    img.thumbnail(PREVIEW_SIZE)
-    return img
+        return ImageOps.exif_transpose(img).convert("RGB")
 
 
 class FacePanel(ctk.CTkFrame):
     def __init__(self, master, title, on_select):
         super().__init__(master, corner_radius=12, fg_color=PANEL, border_width=1, border_color=BORDER)
         self.title = title
-        self.path = None
+        self.image = None  # what gets compared: a file path (or an ndarray in subclasses)
+        self.full = None  # the same picture as an upright PIL image
         ctk.CTkLabel(self, text=title, text_color=TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(pady=(10, 6))
         self.preview = ctk.CTkLabel(
             self, text="No image selected", text_color=MUTED,
@@ -62,13 +61,20 @@ class FacePanel(ctk.CTkFrame):
         )
         self.button.pack(pady=(4, 12))
 
-    def show(self, path, img):
-        self.path = path
+    def show(self, image, full, name):
+        self.image, self.full = image, full
+        self.set_preview(full)
+        self.name.configure(text=name)
+
+    def set_preview(self, img):
+        img = img.copy()
+        img.thumbnail(PREVIEW_SIZE)
         self.preview.configure(image=ctk.CTkImage(img, size=img.size), text="")
-        self.name.configure(text=os.path.basename(path))
 
 
 class App(ctk.CTk):
+    Panel = FacePanel
+
     def __init__(self):
         super().__init__()
         self.title("Face Matching Tool")
@@ -80,32 +86,34 @@ class App(ctk.CTk):
         ctk.CTkLabel(self, text="Face Matching", text_color=TEXT, font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(14, 0))
         ctk.CTkLabel(self, text="Select two face images and compare them.", text_color=MUTED).pack()
 
-        row = ctk.CTkFrame(self, fg_color="transparent")
-        row.pack(padx=20, pady=10)
+        self.row = ctk.CTkFrame(self, fg_color="transparent")
+        self.row.pack(padx=20, pady=10)
         self.panels = [
-            FacePanel(row, "Face 1", lambda: self.select(0)),
-            FacePanel(row, "Face 2", lambda: self.select(1)),
+            self.Panel(self.row, "Face 1", lambda: self.select(0)),
+            self.Panel(self.row, "Face 2", lambda: self.select(1)),
         ]
         for i, panel in enumerate(self.panels):
-            panel.grid(row=0, column=i, padx=8)
+            panel.grid(row=0, column=i, padx=8, sticky="n")
+        self.build_result(self)
 
+        self.busy = False
+        self.progress = ""  # written by the worker thread, shown by the Tk thread
+        self.run(self.get_matcher, lambda _: None, self.model_failed)
+
+    def build_result(self, parent):
         self.compare_btn = ctk.CTkButton(
-            self, text="Compare", command=self.compare, state="disabled",
+            parent, text="Compare", command=self.compare, state="disabled",
             width=220, height=40, font=ctk.CTkFont(size=15, weight="bold"),
             fg_color=ACCENT, hover_color=ACCENT_HOVER,
         )
         self.compare_btn.pack()
 
-        self.result = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=30, weight="bold"))
+        self.result = ctk.CTkLabel(parent, text="", font=ctk.CTkFont(size=30, weight="bold"))
         self.result.pack(pady=(8, 0))
-        self.detail = ctk.CTkLabel(self, text="", text_color=MUTED, wraplength=640, font=ctk.CTkFont(size=13))
+        self.detail = ctk.CTkLabel(parent, text="", text_color=MUTED, wraplength=640, font=ctk.CTkFont(size=13))
         self.detail.pack()
-        self.status = ctk.CTkLabel(self, text="", text_color=MUTED, font=ctk.CTkFont(size=12))
+        self.status = ctk.CTkLabel(parent, text="", text_color=MUTED, font=ctk.CTkFont(size=12))
         self.status.pack(pady=(0, 8))
-
-        self.busy = False
-        self.progress = ""  # written by the worker thread, shown by the Tk thread
-        self.run(self.get_matcher, lambda _: None, self.model_failed)
 
     # ---- background work -------------------------------------------------
 
@@ -152,11 +160,11 @@ class App(ctk.CTk):
         if not path:
             return
         try:
-            img = load_preview(path)
+            img = open_image(path)
         except Exception:
             self.show_error(f"{panel.title}: the selected file is not a valid image.")
             return
-        panel.show(path, img)
+        panel.show(path, img, os.path.basename(path))
         self.clear_result()
         self.update_compare_state()
 
@@ -164,16 +172,16 @@ class App(ctk.CTk):
         # Selection is locked while comparing so the result always belongs to the shown pair.
         for p in self.panels:
             p.button.configure(state="disabled" if self.busy else "normal")
-        ready = all(p.path for p in self.panels) and not self.busy
+        ready = all(p.image is not None for p in self.panels) and not self.busy
         self.compare_btn.configure(state="normal" if ready else "disabled")
 
     def compare(self):
-        paths = [p.path for p in self.panels]
+        images = [p.image for p in self.panels]
         self.busy = True
         self.update_compare_state()
         self.clear_result()
         self.result.configure(text="Comparing...", text_color=MUTED)
-        self.run(lambda: self.get_matcher().compare(*paths), self.show_result, self.compare_failed)
+        self.run(lambda: self.get_matcher().compare(*images), self.show_result, self.compare_failed)
 
     def show_result(self, r):
         self.busy = False
@@ -212,9 +220,9 @@ def message_of(exc):
     return getattr(exc, "message", None) or str(exc) or type(exc).__name__
 
 
-def main():
+def main(app_class=App):
     ctk.set_appearance_mode("light")
-    App().mainloop()
+    app_class().mainloop()
     # Skip joining the worker thread, which may still be downloading models after the window closes.
     os._exit(0)
 
