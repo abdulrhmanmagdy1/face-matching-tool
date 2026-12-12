@@ -19,3 +19,7 @@ U.S. federal government they are in the public domain.
 | `obama_2009.jpg` | [Official_portrait_of_Barack_Obama.jpg](https://commons.wikimedia.org/wiki/File:Official_portrait_of_Barack_Obama.jpg) | Pete Souza, The White House |
 | `obama_2012.jpg` | [President_Barack_Obama.jpg](https://commons.wikimedia.org/wiki/File:President_Barack_Obama.jpg) | Pete Souza, The White House |
 | `biden_2021.jpg` | [Joe_Biden_presidential_portrait.jpg](https://commons.wikimedia.org/wiki/File:Joe_Biden_presidential_portrait.jpg) | Adam Schultz, The White House |
+
+The web app's sample photos (`web/static/samples/person-a.jpg` and
+`person-b.jpg`) are copies of `obama_2009.jpg` and `biden_2021.jpg`;
+`blurry.jpg` is generated noise with no face.

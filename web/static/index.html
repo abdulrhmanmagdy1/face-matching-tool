@@ -16,6 +16,7 @@
   </header>
 
   <main class="workspace">
+    <div class="stage">
     <section class="faces" aria-label="Images to compare">
       <template id="face-template">
         <article class="face">
@@ -35,6 +36,24 @@
         </article>
       </template>
     </section>
+
+    <section class="samples" aria-labelledby="samples-title">
+      <h2 id="samples-title">Try a sample photo</h2>
+      <p class="hint muted">Drag a photo onto <strong>Face 1</strong> or <strong>Face 2</strong>, or tap it to fill the next empty face.
+        Use the same photo twice, mix different ones, or combine them with Upload and Take photo.</p>
+      <div class="sample-row">
+        <button type="button" class="sample" data-src="samples/person-a.jpg" aria-label="Sample: Person A">
+          <img src="samples/person-a.jpg" alt="" draggable="false" width="300" height="409"><span>Person A</span>
+        </button>
+        <button type="button" class="sample" data-src="samples/person-b.jpg" aria-label="Sample: Person B">
+          <img src="samples/person-b.jpg" alt="" draggable="false" width="300" height="375"><span>Person B</span>
+        </button>
+        <button type="button" class="sample" data-src="samples/blurry.jpg" aria-label="Sample: blurry photo with no face">
+          <img src="samples/blurry.jpg" alt="" draggable="false" width="300" height="375"><span>Blurry, no face</span>
+        </button>
+      </div>
+    </section>
+    </div>
 
     <aside class="panel" aria-label="Result">
       <button type="button" id="compare" class="btn primary" disabled>Compare</button>
