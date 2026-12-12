@@ -30,15 +30,16 @@ MAX_EMBED_PX = 1000  # ~300 dpi for the 232 pt image box
 MODELS = "Detector: SCRFD (det_10g)  ·  Recognizer: ArcFace ResNet-50 (w600k_r50)"
 
 
-def build_report(result, image1, image2, out_path, labels=None):
+def build_report(result, image1, image2, out_path, labels=None, hashes=None):
     """Write a one-page A4 PDF for a FaceMatcher.compare() result; return out_path.
 
     The SHA-256 of each input is computed when the report is built.
     labels: optional (label1, label2) naming the inputs, e.g. original upload
     names; by default a path shows its file name and an array is a camera snapshot.
+    hashes: optional ((kind, sha256 hex), ...) to show instead, e.g. of the uploaded bytes.
     """
     images = [load_image(img, i) for i, img in enumerate((image1, image2), start=1)]
-    hashes = [_sha256(src) for src in (image1, image2)]
+    hashes = hashes or [_sha256(src) for src in (image1, image2)]
     now = datetime.now().astimezone()
     labels = labels or [
         f"File: {Path(src).name}" if isinstance(src, (str, Path)) else f"Camera snapshot {now:%H:%M:%S}"
@@ -68,7 +69,7 @@ def build_report(result, image1, image2, out_path, labels=None):
         c.drawString(x, H - 80, f"Image {i + 1}")
         c.setFillColor(MUTED)
         c.setFont("Helvetica", 8)
-        c.drawString(x, H - 93, _fit(labels[i], col))
+        c.drawString(x, H - 93, _fit(_latin(labels[i]), col))
         _image(c, _annotate(img, face), x, H - 332, col, 232)
         crop = align(img, face["landmarks"])
         if crop is not None:
@@ -125,6 +126,18 @@ def build_report(result, image1, image2, out_path, labels=None):
     c.showPage()
     c.save()
     return out_path
+
+
+def _latin(label):
+    """Hide a name the built-in PDF fonts can't draw (they cover cp1252 only)."""
+    # shortcut: non-Latin names are hidden, not shown; upgrade with a Unicode TTF + Arabic shaping/RTL.
+    try:
+        label.encode("cp1252")
+        return label
+    except UnicodeEncodeError:
+        prefix, _, name = label.rpartition(": ")
+        ext = Path(name).suffix
+        return f"{prefix or 'File'}: (name not shown){ext if ext.isascii() else ''}"
 
 
 def _sha256(src):

@@ -4,6 +4,7 @@ Run from the repository root:
     uvicorn web.server:app --host 0.0.0.0 --port 8000
 """
 
+import hashlib
 import io
 import os
 import tempfile
@@ -93,7 +94,8 @@ def analyze(data1, data2, report=False, labels=None):
         fd, out = tempfile.mkstemp(suffix=".pdf")
         os.close(fd)
         try:
-            build_report(result, img1, img2, out, labels)
+            hashes = [("file", hashlib.sha256(d).hexdigest()) for d in (data1, data2)]  # verifiable against the uploaded file
+            build_report(result, img1, img2, out, labels, hashes)
             return Path(out).read_bytes()
         finally:
             os.remove(out)  # nothing about the request outlives it on disk
@@ -115,7 +117,7 @@ async def compare(face1: UploadFile = File(...), face2: UploadFile = File(...)):
 @api.post("/api/report")
 async def report(face1: UploadFile = File(...), face2: UploadFile = File(...)):
     data1, data2 = await read_image(face1, 1), await read_image(face2, 2)
-    labels = (f"File: {face1.filename}", f"File: {face2.filename}")
+    labels = (f"File: {face1.filename or 'upload 1'}", f"File: {face2.filename or 'upload 2'}")
     pdf = await run_in_threadpool(analyze, data1, data2, True, labels)
     return Response(
         pdf, media_type="application/pdf",

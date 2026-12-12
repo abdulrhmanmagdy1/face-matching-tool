@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import cv2
@@ -72,12 +73,13 @@ def test_report_labels_uploads_by_filename(client, monkeypatch):
     real = server.build_report
 
     def spy(*args):
-        seen["labels"] = args[4]
+        seen["labels"], seen["hashes"] = args[4], args[5]
         return real(*args)
 
     monkeypatch.setattr(server, "build_report", spy)
     res = client.post("/api/report", files=upload(DATA / "obama_2009.jpg", DATA / "obama_2012.jpg"))
     assert res.status_code == 200 and seen["labels"] == ("File: face1.jpg", "File: face2.jpg")
+    assert seen["hashes"][0] == ("file", hashlib.sha256((DATA / "obama_2009.jpg").read_bytes()).hexdigest())
 
 
 def test_oversized_body_rejected_early(client):
