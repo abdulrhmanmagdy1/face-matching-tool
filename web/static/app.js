@@ -124,6 +124,9 @@ async function openCamera(face) {
 function updateCompare() {
   $("compare").disabled = busy || !faces.every((f) => f.file);
   $("compare").textContent = busy ? "Comparing…" : "Compare";
+  $("placeholder").textContent = busy ? "Comparing the two faces…"
+    : faces.every((f) => f.file) ? "Press Compare to see the result here."
+    : "Select two images, then press Compare. The result appears here.";
   for (const el of document.querySelectorAll(".face input, .face .camera")) el.disabled = busy;
 }
 
@@ -200,9 +203,56 @@ function showResult(r) {
     }
   });
   faces.forEach((f, i) => drawPreview(f, r.faces[i]));
-  $("report").hidden = false;
+  showSummary(r);
   $("report-error").textContent = "";
+  $("placeholder").hidden = true;
   box.hidden = false;
+  // On narrow screens the panel is below the photos; bring the decision into view.
+  if (box.getBoundingClientRect().top > innerHeight) box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// The key figures from the PDF report, so they can be read without downloading it.
+function showSummary(r) {
+  const rows = [
+    ["Detection score", (f, q) => f.det_score.toFixed(2)],
+    ["Face size", (f, q) => `${q.face_size} px`],
+    ["Sharpness", (f, q) => q.sharpness.toFixed(0)],
+    ["Brightness", (f, q) => q.brightness.toFixed(0)],
+    ["Yaw ratio", (f, q) => q.yaw_ratio.toFixed(2)],
+    ["Faces found", (f, q) => String(q.num_faces)],
+  ];
+  $("summary-rows").replaceChildren(...rows.map(([label, value]) => {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = label;
+    tr.append(th);
+    for (let i = 0; i < 2; i++) {
+      const td = document.createElement("td");
+      td.textContent = value(r.faces[i], r.quality[i]);
+      tr.append(td);
+    }
+    return tr;
+  }));
+  $("hashes").replaceChildren();
+  $("summary").hidden = false;
+  showHashes(pairVersion);
+}
+
+// SHA-256 of the uploaded files, the same fingerprints the report prints.
+async function showHashes(version) {
+  if (!crypto.subtle) return;  // only available on HTTPS and localhost
+  const digests = await Promise.all(faces.map(async (f) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", await f.file.arrayBuffer()))]
+      .map((b) => b.toString(16).padStart(2, "0")).join("")));
+  if (version !== pairVersion) return;
+  $("hashes").replaceChildren(...digests.flatMap((hex, i) => {
+    const dt = document.createElement("dt");
+    dt.textContent = `Face ${i + 1} SHA-256`;
+    const dd = document.createElement("dd");
+    dd.textContent = dd.title = hex;
+    return [dt, dd];
+  }));
 }
 
 function showError(text, faceIndex) {
@@ -213,13 +263,16 @@ function showError(text, faceIndex) {
   $("warnings").replaceChildren();
   $("details").textContent = text;
   $("details").className = "small";
-  $("report").hidden = true;
+  $("summary").hidden = true;
+  $("placeholder").hidden = true;
   box.hidden = false;
   if (faceIndex) faces[faceIndex - 1].node.classList.add("invalid");
 }
 
 function clearResult() {
   $("result").hidden = true;
+  $("summary").hidden = true;
+  $("placeholder").hidden = false;
   $("details").className = "mono muted small";
   faces.forEach((f) => f.node.classList.remove("invalid"));
   for (const f of faces) if (f.size) drawPreview(f, null);
