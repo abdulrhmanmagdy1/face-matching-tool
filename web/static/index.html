@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Face Matching Tool</title>
+  <meta name="description" content="Compare two face images and decide whether they show the same person.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Face Matching Tool</h1>
+    <p class="muted">Select two face images and compare them.</p>
+  </header>
+
+  <main>
+    <section class="faces" aria-label="Images to compare">
+      <template id="face-template">
+        <article class="face">
+          <h2></h2>
+          <div class="preview" aria-live="polite">
+            <span class="empty">No image selected</span>
+          </div>
+          <p class="filename muted"></p>
+          <div class="actions">
+            <label class="btn secondary">
+              Upload
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" class="visually-hidden upload">
+            </label>
+            <button type="button" class="btn secondary camera">Take photo</button>
+            <input type="file" accept="image/*" capture="user" class="visually-hidden capture" tabindex="-1" aria-hidden="true">
+          </div>
+        </article>
+      </template>
+    </section>
+
+    <div class="compare-row">
+      <button type="button" id="compare" class="btn primary" disabled>Compare</button>
+    </div>
+
+    <section id="result" class="result" aria-live="polite" hidden>
+      <p id="decision" class="decision"></p>
+      <p id="band" class="band"></p>
+      <p id="similarity" class="mono similarity"></p>
+      <p id="details" class="mono muted small"></p>
+      <ul id="warnings" class="warnings"></ul>
+      <button type="button" id="report" class="btn secondary" hidden>Download PDF report</button>
+      <p id="report-error" class="small" role="alert"></p>
+    </section>
+  </main>
+
+  <dialog id="camera-dialog" aria-labelledby="camera-title">
+    <h2 id="camera-title">Take photo</h2>
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div class="actions">
+      <button type="button" id="camera-cancel" class="btn secondary">Cancel</button>
+      <button type="button" id="camera-shoot" class="btn primary">Capture</button>
+    </div>
+  </dialog>
+
+  <footer class="muted small">
+    Detection: SCRFD · Recognition: ArcFace · Images are not kept: temporary files are deleted after each request.
+  </footer>
+</body>
+</html>
