@@ -5,7 +5,7 @@
 #
 # Environment (all optional):
 #   FMT_EDITION        basic or pro (default: basic)
-#   FMT_VERSION        app version (default: 1.1.0)
+#   FMT_VERSION        app version (default: 1.1.1)
 #   SIGN_IDENTITY      codesign identity (default: the "Developer ID Application" certificate in the keychain)
 #   NOTARY_PROFILE     notarytool keychain profile (default: face-matching-notary)
 #   PYTHON             Python with the requirements and PyInstaller installed (default: python3)
@@ -19,7 +19,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 export FMT_EDITION="${FMT_EDITION:-basic}"
-export FMT_VERSION="${FMT_VERSION:-1.1.0}"
+export FMT_VERSION="${FMT_VERSION:-1.1.1}"
 SIGN_IDENTITY="${SIGN_IDENTITY:-Developer ID Application}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-face-matching-notary}"
 PYTHON="${PYTHON:-python3}"

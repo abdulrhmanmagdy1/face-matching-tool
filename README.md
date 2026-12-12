@@ -61,10 +61,12 @@ are compared by cosine similarity. The models are pretrained and run with
 ONNX Runtime on the CPU. No training is involved.
 
 The engine also handles photos that often defeat face matchers: faces that
-fill the whole frame (tight portrait crops), photos turned sideways or upside
-down, phone photos in any EXIF orientation, tilted heads, very small and very
-large images, and poor lighting or blur, which are flagged rather than
-silently trusted.
+fill the whole frame (tight portrait crops), photos turned sideways, phone
+photos in any EXIF orientation, heads tilted up to 60 degrees, very small and
+very large images, colour casts and grayscale, sunglasses and partly covered
+faces. Dark, blurry or very small inputs are flagged and reported as
+inconclusive rather than silently trusted. A photo turned upside down without
+EXIF orientation is not yet handled reliably.
 
 **Threshold 0.30.** On the LFW benchmark (6,000 pairs) the engine reaches
 99.80% accuracy; at 0.30 no false match occurred (0 of 3,000 different-person

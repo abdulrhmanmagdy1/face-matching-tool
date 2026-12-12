@@ -61,12 +61,16 @@ present, the largest one is used, and this is reported to the user.
   the image is padded with a black border of half its size and searched again;
   coordinates are mapped back. On LFW this also recovers the 17 pairs where no
   face had been found, without changing any reported figure.
-- *Sideways and upside-down faces.* Photos rotated without EXIF orientation
-  (scans, screenshots, edited images) leave the detector working but cut the
-  ArcFace score sharply. The direction from the eyes to the mouth gives the
-  face's orientation; beyond 45 degrees the image is turned upright by 90, 180
-  or 270 degrees and detected again, so a rotated photo scores the same as the
-  upright one. Faces tilted up to 45 degrees are handled by the alignment.
+- *Sideways faces.* Photos rotated without EXIF orientation (scans,
+  screenshots, edited images) leave the detector working but cut the ArcFace
+  score sharply. The direction from the eyes to the mouth gives the face's
+  orientation; beyond 45 degrees the image is turned upright by 90, 180 or 270
+  degrees and detected again. On LFW turned 90 degrees, same-person matches
+  rose from 74% to 95% (270 degrees: 72% to 96%), with no false match. Faces
+  tilted up to 45 degrees are handled by the alignment.
+- *Known limit: upside-down photos.* On a face turned 180 degrees SCRFD often
+  returns landmarks that look upright, so the turn is not detected; 41 of 100
+  such LFW pairs match. No false match occurs, but these pairs are rejected.
 
 ## 3. Comparison metric and decision threshold
 
