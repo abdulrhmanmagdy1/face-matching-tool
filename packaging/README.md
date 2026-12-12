@@ -67,6 +67,13 @@ pyinstaller --noconfirm packaging/face_matching.spec
 The Windows build is not code-signed, so SmartScreen may ask for confirmation
 on first launch ("More info" → "Run anyway").
 
+## App icon
+
+`assets/icon.svg` is the logo. `assets/icon.ico` (Windows) and
+`assets/icon.icns` (macOS) are generated from it with
+`python packaging/make_icon.py`, which draws the same shapes with Pillow; keep
+the two in sync when the logo changes.
+
 ## Self-test
 
 Every build can run a headless check that skips the GUI:
