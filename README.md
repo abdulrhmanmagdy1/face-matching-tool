@@ -61,7 +61,7 @@ are compared by cosine similarity. The models are pretrained and run with
 ONNX Runtime on the CPU. No training is involved.
 
 **Threshold 0.30.** On the LFW benchmark (6,000 pairs) the engine reaches
-99.80% accuracy; at 0.30 no false match occurred (0 of 2,994 different-person
+99.80% accuracy; at 0.30 no false match occurred (0 of 3,000 different-person
 pairs) and 0.50% of same-person pairs were rejected.
 
 **Confidence band.** The Pro and web versions also show a band:
