@@ -22,4 +22,5 @@ U.S. federal government they are in the public domain.
 
 The web app's sample photos (`web/static/samples/person-a.jpg` and
 `person-b.jpg`) are copies of `obama_2009.jpg` and `biden_2021.jpg`;
-`blurry.jpg` is generated noise with no face.
+`tight-crop.jpg` and `sideways.jpg` are a face crop and a 90-degree turn of
+`obama_2012.jpg`; `blurry.jpg` is generated noise with no face.

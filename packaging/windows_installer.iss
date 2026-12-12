@@ -1,11 +1,11 @@
 ; Inno Setup script for the Windows installer. Built in CI:
-;   iscc /DAppVersion=1.1.0 packaging\windows_installer.iss          (basic)
-;   iscc /DAppVersion=1.1.0 /DPro packaging\windows_installer.iss    (pro)
+;   iscc /DAppVersion=1.1.1 packaging\windows_installer.iss          (basic)
+;   iscc /DAppVersion=1.1.1 /DPro packaging\windows_installer.iss    (pro)
 ; Packs the PyInstaller onedir output (dist\<AppName>) into
 ; dist\FaceMatchingTool-windows-setup.exe or dist\FaceMatchingTool-Pro-windows-setup.exe.
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.1.1"
 #endif
 ; Separate AppIds, so both editions install side by side.
 #ifdef Pro

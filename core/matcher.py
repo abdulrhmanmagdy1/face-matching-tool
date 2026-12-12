@@ -10,7 +10,7 @@ from .detector import Detector
 from .embedder import Embedder
 from .errors import FaceError
 from .models import ensure_models
-from .quality import BRIGHTNESS_RANGE, MIN_SHARPNESS, assess
+from .quality import BRIGHTNESS_RANGE, MIN_FACE_PX, MIN_SHARPNESS, assess
 
 # Match when cosine similarity >= THRESHOLD. Calibrated on LFW (6000 pairs): max impostor 0.244.
 THRESHOLD = 0.30
@@ -20,14 +20,18 @@ MIN_IMAGE_PX = 16
 def confidence_band(similarity, quality=None):
     """Display-only confidence band; the decision itself uses THRESHOLD.
 
-    quality: optional per-face list from compare(); a blur or brightness
-    warning on any face caps "high" at "inconclusive".
+    quality: optional per-face list from compare(). A blurry, dark or overexposed face turns "high" into
+    "inconclusive"; that or a small face also turns "low" into "inconclusive", since a poor image can hide
+    a real match. The app never shows a confident verdict on an input it has flagged.
     """
+    lo, hi = BRIGHTNESS_RANGE
+    quality = quality or ()
+    poor_image = any(q["sharpness"] < MIN_SHARPNESS or not lo <= q["brightness"] <= hi for q in quality)
     if similarity >= 0.40:
-        lo, hi = BRIGHTNESS_RANGE
-        unreliable = any(q["sharpness"] < MIN_SHARPNESS or not lo <= q["brightness"] <= hi for q in quality or ())
-        return "inconclusive" if unreliable else "high"
-    return "inconclusive" if similarity >= 0.20 else "low"
+        return "inconclusive" if poor_image else "high"
+    if similarity >= 0.20 or poor_image or any(q["face_size"] < MIN_FACE_PX for q in quality):
+        return "inconclusive"
+    return "low"
 
 
 class FaceMatcher:
@@ -69,10 +73,47 @@ class FaceMatcher:
         if not faces:
             raise FaceError("no_face", f"No face detected in Face {index}.", index)
         face = faces[0]  # largest
+        img, face = self._upright(img, face)
         aligned = align(img, face["landmarks"])
         if aligned is None:
             raise FaceError("no_face", f"The face in Face {index} could not be aligned.", index)
-        return self.embedder.embed(aligned), face, assess(face, aligned, len(faces))
+        return self.embedder.embed(aligned), face["original"], assess(face, aligned, len(faces))
+
+    def _upright(self, img, face):
+        """Turn a sideways or upside-down face (no EXIF, e.g. a rotated scan) upright before embedding.
+
+        Returns the image and face to embed; face["original"] holds the box and landmarks in the input
+        image's coordinates, for drawing. ArcFace scores drop sharply on faces rotated beyond ~45 degrees.
+        """
+        lm = np.asarray(face["landmarks"])
+        dx, dy = lm[3:].mean(0) - lm[:2].mean(0)  # eyes -> mouth; straight down when upright
+        angle = np.degrees(np.arctan2(dx, dy))
+        if abs(angle) <= 45:
+            return img, {**face, "original": face}
+        code = cv2.ROTATE_180 if abs(angle) > 135 else (
+            cv2.ROTATE_90_COUNTERCLOCKWISE if angle < 0 else cv2.ROTATE_90_CLOCKWISE)
+        turned = cv2.rotate(img, code)
+        faces = self.detector.detect(turned)
+        if not faces:
+            return img, {**face, "original": face}
+        h, w = img.shape[:2]
+
+        def back(x, y):  # a point in the turned image -> the input image
+            if code == cv2.ROTATE_180:
+                return w - 1 - x, h - 1 - y
+            if code == cv2.ROTATE_90_CLOCKWISE:  # input (x0, y0) -> (h-1-y0, x0)
+                return y, h - 1 - x
+            return w - 1 - y, x  # counter-clockwise: input (x0, y0) -> (y0, w-1-x0)
+
+        f = faces[0]
+        x1, y1, x2, y2 = f["bbox"]
+        corners = np.array([back(x1, y1), back(x2, y2)])
+        original = dict(
+            bbox=[*corners.min(0).round(1).tolist(), *corners.max(0).round(1).tolist()],
+            landmarks=[[round(float(v), 1) for v in back(x, y)] for x, y in f["landmarks"]],
+            det_score=f["det_score"],
+        )
+        return turned, {**f, "original": original}
 
 
 def load_image(image, index):

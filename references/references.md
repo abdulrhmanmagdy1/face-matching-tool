@@ -55,6 +55,23 @@ present, the largest one is used, and this is reported to the user.
   accuracy. A similarity transform preserves face shape (no shear), unlike a
   full affine warp.
 
+**Two robustness steps** were added after testing on real photos:
+- *Tightly cropped faces.* SCRFD misses a face that fills about 70% or more of
+  the image width, a common portrait crop. When the first pass finds no face,
+  the image is padded with a black border of half its size and searched again;
+  coordinates are mapped back. On LFW this also recovers the 17 pairs where no
+  face had been found, without changing any reported figure.
+- *Sideways faces.* Photos rotated without EXIF orientation (scans,
+  screenshots, edited images) leave the detector working but cut the ArcFace
+  score sharply. The direction from the eyes to the mouth gives the face's
+  orientation; beyond 45 degrees the image is turned upright by 90, 180 or 270
+  degrees and detected again. On LFW turned 90 degrees, same-person matches
+  rose from 74% to 95% (270 degrees: 72% to 96%), with no false match. Faces
+  tilted up to 45 degrees are handled by the alignment.
+- *Known limit: upside-down photos.* On a face turned 180 degrees SCRFD often
+  returns landmarks that look upright, so the turn is not detected; 41 of 100
+  such LFW pairs match. No false match occurs, but these pairs are rejected.
+
 ## 3. Comparison metric and decision threshold
 
 **Decision.** The score is the cosine of the two L2-normalized embeddings.
@@ -71,28 +88,29 @@ accuracy-optimal point.
 
 **Calibration.** The engine's own detector, aligner and embedder were run on
 the LFW [8] standard verification protocol: 6,000 pairs (3,000 genuine, 3,000
-impostor) in 10 folds. Pairs in which no face was detected at the 0.5 score
-threshold were skipped (11 genuine, 6 impostor), leaving 2,989 genuine and
-2,994 impostor pairs.
+impostor) in 10 folds. A face was found in every image, so no pair was
+skipped. (Before the detector retried tightly cropped faces on a padded image,
+17 pairs, 11 genuine and 6 impostor, had to be skipped; the figures below
+did not otherwise change.)
 
 | | Value |
 |---|---|
 | Impostor similarity: mean / 99.9th percentile / max | 0.004 / 0.218 / 0.246 |
-| Genuine similarity: mean / 1st percentile | 0.672 / 0.386 |
+| Genuine similarity: mean / 1st percentile | 0.672 / 0.387 |
 | 10-fold accuracy (accuracy-optimal threshold ≈ 0.23) | 99.80% ± 0.18 |
-| At threshold 0.30: FAR | 0.00% (0 / 2,994 impostor pairs) |
+| At threshold 0.30: FAR | 0.00% (0 / 3,000 impostor pairs) |
 | At threshold 0.30: FRR | 0.50% |
 
 LFW images are centered crops that often contain other people, so the
 calibration selects the face nearest the image center, as is conventional for
 LFW. The application instead uses the largest face, since the user supplies a
 photo of the subject. FRR at 0.30 is 0.50% with center selection and
-1.24% with largest-face selection (10-fold accuracy 99.45%); the difference comes from a
+1.23% with largest-face selection (10-fold accuracy 99.45%); the difference comes from a
 bystander being selected, not from the threshold. FAR is 0% under both rules.
 
 Raising the threshold from the accuracy-optimal ≈ 0.23 to 0.30 costs about
 0.2 percentage points of FRR and leaves a margin of more than 0.05 above the
-highest impostor score. With 2,994 impostor pairs and no false match, the 95%
+highest impostor score. With 3,000 impostor pairs and no false match, the 95%
 upper bound on FAR is about 0.1% (rule of three). LFW is an easy, mostly
 frontal benchmark, so error rates on difficult real-world images will be
 higher. This is why the quality checks in Section 4 are reported next to the
@@ -107,8 +125,10 @@ three bands. The binary decision is unchanged at 0.30.
 | 0.20 – 0.40 | Inconclusive (manual review advised) | 0.8% of genuine, 0.1% of impostor pairs |
 | < 0.20 | No match | 99.9% of impostor pairs |
 
-The high band is capped at inconclusive when either face is blurry, too dark
-or overexposed (Section 4), since those checks mean the score may be unreliable.
+When either face is blurry, too dark or overexposed (Section 4), both the high
+and the low band are shown as inconclusive, and a face smaller than 50 px also
+turns low into inconclusive, since those checks mean the score may be
+unreliable in either direction.
 
 **Reproducing.** Download `lfw.tgz` and `pairs.txt` from the LFW site
 (http://vis-www.cs.umass.edu/lfw/; mirrored at
