@@ -15,7 +15,7 @@
     <p class="muted">Select two face images and compare them.</p>
   </header>
 
-  <main>
+  <main class="workspace">
     <section class="faces" aria-label="Images to compare">
       <template id="face-template">
         <article class="face">
@@ -36,19 +36,31 @@
       </template>
     </section>
 
-    <div class="compare-row">
+    <aside class="panel" aria-label="Result">
       <button type="button" id="compare" class="btn primary" disabled>Compare</button>
-    </div>
 
-    <section id="result" class="result" aria-live="polite" hidden>
-      <p id="decision" class="decision"></p>
-      <p id="band" class="band"></p>
-      <p id="similarity" class="mono similarity"></p>
-      <p id="details" class="mono muted small"></p>
-      <ul id="warnings" class="warnings"></ul>
-      <button type="button" id="report" class="btn secondary" hidden>Download PDF report</button>
-      <p id="report-error" class="small" role="alert"></p>
-    </section>
+      <p id="placeholder" class="placeholder muted">Select two images, then press Compare. The result appears here.</p>
+
+      <section id="result" class="result" aria-live="polite" hidden>
+        <p id="decision" class="decision"></p>
+        <p id="band" class="band"></p>
+        <p id="similarity" class="mono similarity"></p>
+        <p id="details" class="mono muted small"></p>
+        <ul id="warnings" class="warnings"></ul>
+      </section>
+
+      <section id="summary" class="summary" hidden aria-labelledby="summary-title">
+        <h3 id="summary-title">Report summary</h3>
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col">Face 1</th><th scope="col">Face 2</th></tr></thead>
+          <tbody id="summary-rows"></tbody>
+        </table>
+        <p class="small muted">Models: SCRFD (det_10g) · ArcFace ResNet-50 (w600k_r50)</p>
+        <dl id="hashes" class="hashes small"></dl>
+        <button type="button" id="report" class="btn secondary">Download PDF report</button>
+        <p id="report-error" class="small" role="alert"></p>
+      </section>
+    </aside>
   </main>
 
   <dialog id="camera-dialog" aria-labelledby="camera-title">
