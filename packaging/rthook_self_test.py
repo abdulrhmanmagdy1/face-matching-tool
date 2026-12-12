@@ -9,6 +9,7 @@
 import sys
 
 if len(sys.argv) == 4 and sys.argv[1] == "--self-test":
+    import contextlib
     import traceback
     from pathlib import Path
 
@@ -27,7 +28,8 @@ if len(sys.argv) == 4 and sys.argv[1] == "--self-test":
         code, text = _self_test()
     except Exception:
         code, text = 2, traceback.format_exc()
-    Path("self-test.txt").write_text(text + "\n", encoding="utf-8")
+    with contextlib.suppress(OSError):  # e.g. a read-only working directory; the exit code still counts
+        Path("self-test.txt").write_text(text + "\n", encoding="utf-8")
     if sys.stdout:
         print(text)
     sys.exit(code)

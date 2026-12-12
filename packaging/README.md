@@ -49,13 +49,13 @@ packs it into an installer (`packaging/windows_installer.iss`, Inno Setup) and a
 portable zip, installs it silently and smoke-tests the installed executable on a
 matching pair and a non-matching pair. It uploads
 `FaceMatchingTool-windows-setup.exe` and `FaceMatchingTool-windows.zip` as an
-artifact. On a `v*` tag it also attaches both to the GitHub Release.
+artifact. On a `v*` tag it also attaches both to a draft GitHub Release. It runs on tags,
+on pull requests that touch the app or packaging, and manually from the Actions
+tab, where you can choose the entry script.
 
 The installer installs per user by default (`%LOCALAPPDATA%\Programs`, no admin
 rights), with a Start-menu shortcut, an optional desktop shortcut and an entry in
-Installed apps for uninstalling. The zip is for PCs where installing is blocked. It runs on tags,
-on pull requests that touch the app or packaging, and manually from the Actions
-tab, where you can choose the entry script.
+Installed apps for uninstalling. The zip is for PCs where installing is blocked.
 
 To build locally on Windows:
 
@@ -94,8 +94,11 @@ Release assets keep the same names in every version, so links to
 `FaceMatchingTool-mac.dmg`, `FaceMatchingTool-windows-setup.exe` and
 `FaceMatchingTool-windows.zip`.
 
-1. Tag the release: `git tag v1.0.0 && git push origin v1.0.0`. CI builds the
-   Windows installer and zip and attaches them to the release.
-2. Build the DMG locally with `FMT_VERSION=1.0.0 packaging/build_macos.sh`.
+1. Tag the release: `git tag v1.0.0 && git push origin v1.0.0`. The tag must
+   match `core.__version__`, or the Windows build fails. CI builds the Windows
+   installer and zip and attaches them to a draft release.
+2. Build the DMG locally from the tag commit with
+   `FMT_VERSION=1.0.0 packaging/build_macos.sh`.
 3. Upload it under the stable name (renaming does not affect notarization):
    `cp dist/FaceMatchingTool-1.0.0-macOS-arm64.dmg dist/FaceMatchingTool-mac.dmg && gh release upload v1.0.0 dist/FaceMatchingTool-mac.dmg`.
+4. Publish the release: `gh release edit v1.0.0 --draft=false`.

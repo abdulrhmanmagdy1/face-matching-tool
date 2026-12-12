@@ -12,7 +12,7 @@ on:
         default: desktop/app_basic.py
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -33,7 +33,11 @@ jobs:
       - name: Set version
         shell: pwsh
         run: |
-          $v = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "1.0.0" }
+          $v = python -c "import core; print(core.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "Could not read core.__version__" }
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME.TrimStart("v") -ne $v) {
+            throw "Tag $env:GITHUB_REF_NAME does not match core.__version__ $v"
+          }
           "FMT_VERSION=$v" >> $env:GITHUB_ENV
 
       # The spec downloads and verifies the models into this cache when it is empty.
@@ -86,16 +90,28 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FaceMatchingTool-windows-${{ env.FMT_VERSION }}
+          name: FaceMatchingTool-windows
           path: |
             dist/FaceMatchingTool-windows-setup.exe
             dist/FaceMatchingTool-windows.zip
           compression-level: 0
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
+          name: FaceMatchingTool-windows
+          path: dist
+
+      # Draft: it is published after the macOS DMG is uploaded (see packaging/README.md).
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          draft: true
           files: |
             dist/FaceMatchingTool-windows-setup.exe
             dist/FaceMatchingTool-windows.zip
