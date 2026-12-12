@@ -167,3 +167,11 @@ def test_report_names_inputs_and_tool(matcher, tmp_path):
     assert f"{r['similarity']:.1%}".encode() in text
     text = _pdf_text(build_report(r, a, b, tmp_path / "l.pdf", labels=("File: up1.png", "File: up2.png")).read_bytes())
     assert b"File: up1.png" in text and b"File: up2.png" in text
+
+
+def test_report_hides_names_the_pdf_font_cannot_draw():
+    from core.report import _latin
+
+    assert _latin("File: café.jpg") == "File: café.jpg"
+    assert _latin("File: \u0635\u0648\u0631\u0629 \u0634\u062e\u0635\u064a\u0629.jpg") == "File: (name not shown).jpg"
+    assert _latin("File: \u0635\u0648\u0631\u0629.\u062c\u0628\u062c") == "File: (name not shown)"

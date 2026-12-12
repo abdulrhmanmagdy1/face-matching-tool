@@ -7,6 +7,7 @@ env/
 build/
 dist/
 *.spec
+!packaging/face_matching.spec
 .env
 # large model weights — fetched/bundled at build time, not committed
 *.onnx
