@@ -5,15 +5,17 @@ show the same person: **Match** or **No Match**. Once the face models are in
 place, everything runs offline on your machine. The same engine is also
 available as a web app.
 
-![Face Matching Tool comparing two photos](docs/screenshots/app.png)
+![Face Matching Tool comparing two photos](docs/screenshot.jpg)
 
 ## Download
 
 | Platform | Get it | Notes |
 |---|---|---|
-| macOS | [`.dmg` from the latest release](RELEASES_URL) | Signed and notarized by Apple. |
-| Windows | [`.exe` from the latest release](RELEASES_URL) | If SmartScreen appears, click **More info → Run anyway**. |
+| macOS (Apple silicon) | [FaceMatchingTool-mac.dmg](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-mac.dmg) | Signed and notarized by Apple. Requires an M1 or later Mac. |
+| Windows 10/11 (64-bit) | [FaceMatchingTool-windows-setup.exe](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows-setup.exe) | If SmartScreen appears, click **More info → Run anyway**. A [portable .zip](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows.zip) is also available. |
 | Web demo | [Open the web demo](https://face-matching-121313629955.us-central1.run.app) | No install; works on phones. The first visit after a period of inactivity can take a few seconds to start. |
+
+Download page: https://abdulrhmanmagdy1.github.io/face-matching-tool/
 
 Installers include the face models, so no download is needed on first launch.
 Developers can also [run from source](#run-from-source).
