@@ -54,6 +54,21 @@ def test_different_person(matcher):
     assert not r["match"] and r["similarity"] < r["threshold"]
 
 
+def test_tight_crop_face_fills_frame(matcher):
+    """A face filling the frame (a tight portrait crop) is still found, in original coordinates."""
+    import cv2
+
+    img = cv2.imread(str(DATA / "obama_2012.jpg"))
+    x1, y1, x2, y2 = matcher.detector.detect(img)[0]["bbox"]
+    crop = np.ascontiguousarray(img[int(y1):int(y2), int(x1):int(x2)])  # face box only: ~100% of the width
+    r = matcher.compare(DATA / "obama_2009.jpg", crop)
+    assert r["match"]
+    h, w = crop.shape[:2]
+    bx1, by1, bx2, by2 = r["faces"][1]["bbox"]
+    assert 0 <= bx1 < bx2 <= w and 0 <= by1 < by2 <= h
+    assert not matcher.compare(DATA / "biden_2021.jpg", crop)["match"]
+
+
 def test_ndarray_input_and_largest_face(matcher):
     import cv2
 

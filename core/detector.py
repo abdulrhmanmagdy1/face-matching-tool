@@ -22,6 +22,21 @@ class Detector:
 
         Each face: dict(bbox=[x1,y1,x2,y2], landmarks=[[x,y]*5], det_score=float).
         """
+        faces = self._detect(img)
+        if faces:
+            return faces
+        # SCRFD misses a face that fills most of the frame (a tight portrait crop: from about 70% of the
+        # width). A black border makes the face smaller relative to the input; coordinates are mapped back.
+        h, w = img.shape[:2]
+        pad = max(h, w) // 2
+        padded = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+        for f in (faces := self._detect(padded)):
+            x1, y1, x2, y2 = (np.array(f["bbox"]) - pad).clip(0, [w, h, w, h])
+            f["bbox"] = [round(float(v), 1) for v in (x1, y1, x2, y2)]
+            f["landmarks"] = (np.array(f["landmarks"]) - pad).round(1).tolist()
+        return faces
+
+    def _detect(self, img):
         # Letterbox into a square input (pad right/bottom), keeping aspect ratio.
         size = self.input_size
         scale = size / max(img.shape[:2])
