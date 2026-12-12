@@ -6,10 +6,6 @@ on:
   pull_request:
     paths: ["assets/**", "core/**", "desktop/**", "packaging/**", "requirements.txt", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
-    inputs:
-      entry:
-        description: Entry script
-        default: desktop/app_basic.py
 
 permissions:
   contents: read
@@ -17,8 +13,20 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: basic
+            app: Face Matching Tool
+            prefix: FaceMatchingTool
+            iscc_flag: ""
+          - edition: pro
+            app: Face Matching Tool Pro
+            prefix: FaceMatchingTool-Pro
+            iscc_flag: /DPro
     env:
-      FMT_ENTRY: ${{ inputs.entry || 'desktop/app_basic.py' }}
+      FMT_EDITION: ${{ matrix.edition }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,24 +60,24 @@ jobs:
 
       # Stable asset names so releases/latest/download/<name> links keep working.
       - name: Package zip
-        run: 7z a -tzip -mx=7 dist\FaceMatchingTool-windows.zip ".\dist\Face Matching Tool"
+        run: 7z a -tzip -mx=7 "dist\${{ matrix.prefix }}-windows.zip" ".\dist\${{ matrix.app }}"
 
       - name: Build installer
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc /Qp "/DAppVersion=$env:FMT_VERSION" packaging\windows_installer.iss
+          & $iscc /Qp "/DAppVersion=$env:FMT_VERSION" ${{ matrix.iscc_flag }} packaging\windows_installer.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
 
       - name: Install silently
         shell: pwsh
         run: |
           $dir = "$env:RUNNER_TEMP\fmt"
-          $p = Start-Process dist\FaceMatchingTool-windows-setup.exe -Wait -PassThru `
+          $p = Start-Process "dist\${{ matrix.prefix }}-windows-setup.exe" -Wait -PassThru `
                -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=`"$dir`""
           if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
-          "INSTALLED_EXE=$dir\Face Matching Tool.exe" >> $env:GITHUB_ENV
+          "INSTALLED_EXE=$dir\${{ matrix.app }}.exe" >> $env:GITHUB_ENV
 
       - name: Smoke test the installed app
         shell: pwsh
@@ -90,10 +98,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FaceMatchingTool-windows
+          name: ${{ matrix.prefix }}-windows
           path: |
-            dist/FaceMatchingTool-windows-setup.exe
-            dist/FaceMatchingTool-windows.zip
+            dist/${{ matrix.prefix }}-windows-setup.exe
+            dist/${{ matrix.prefix }}-windows.zip
           compression-level: 0
 
   release:
@@ -105,7 +113,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: FaceMatchingTool-windows
+          pattern: FaceMatchingTool*-windows
+          merge-multiple: true
           path: dist
 
       # Draft: it is published after the macOS DMG is uploaded (see packaging/README.md).
@@ -115,3 +124,5 @@ jobs:
           files: |
             dist/FaceMatchingTool-windows-setup.exe
             dist/FaceMatchingTool-windows.zip
+            dist/FaceMatchingTool-Pro-windows-setup.exe
+            dist/FaceMatchingTool-Pro-windows.zip

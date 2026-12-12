@@ -9,15 +9,23 @@ available as a web app.
 
 ## Download
 
-| Platform | Get it | Notes |
-|---|---|---|
-| macOS (Apple silicon) | [FaceMatchingTool-mac.dmg](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-mac.dmg) | Signed and notarized by Apple. Requires an M1 or later Mac. |
-| Windows 10/11 (64-bit) | [FaceMatchingTool-windows-setup.exe](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows-setup.exe) | If SmartScreen appears, click **More info → Run anyway**. A [portable .zip](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows.zip) is also available. |
-| Web demo | [Open the web demo](https://face-matching-121313629955.us-central1.run.app) | No install; works on phones. The first visit after a period of inactivity can take a few seconds to start. |
+The desktop app comes in two editions, each for macOS and Windows:
+
+- **Basic** — the core app: select two face images, preview them side by side
+  and get a Match / No Match decision, with clear errors for unusable images.
+- **Pro** — everything in Basic, plus a confidence band, face box and landmarks,
+  image-quality warnings, camera capture and a PDF report (see [Features](#features)).
+
+| Platform | Basic | Pro | Notes |
+|---|---|---|---|
+| macOS (Apple silicon) | [FaceMatchingTool-mac.dmg](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-mac.dmg) | [FaceMatchingTool-Pro-mac.dmg](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-Pro-mac.dmg) | Signed and notarized by Apple. Requires an M1 or later Mac. |
+| Windows 10/11 (64-bit) | [FaceMatchingTool-windows-setup.exe](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows-setup.exe) ([.zip](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows.zip)) | [FaceMatchingTool-Pro-windows-setup.exe](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-Pro-windows-setup.exe) ([.zip](https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-Pro-windows.zip)) | If SmartScreen appears, click **More info → Run anyway**. The .zip is a portable version. |
+| Web demo (Pro features) | [Open the web demo](https://face-matching-121313629955.us-central1.run.app) | | No install; works on phones. The first visit after a period of inactivity can take a few seconds to start. |
 
 Download page: https://abdulrhmanmagdy1.github.io/face-matching-tool/
 
-Installers include the face models, so no download is needed on first launch.
+Installers include the face models, so the apps run fully offline with no download on first launch.
+Both editions can be installed side by side.
 Developers can also [run from source](#run-from-source).
 
 ## Features

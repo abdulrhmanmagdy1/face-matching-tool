@@ -4,8 +4,8 @@
 #   packaging/build_macos.sh
 #
 # Environment (all optional):
-#   FMT_ENTRY          entry script (default: desktop/app_basic.py)
-#   FMT_VERSION        app version (default: 1.0.0)
+#   FMT_EDITION        basic or pro (default: basic)
+#   FMT_VERSION        app version (default: 1.1.0)
 #   SIGN_IDENTITY      codesign identity (default: the "Developer ID Application" certificate in the keychain)
 #   NOTARY_PROFILE     notarytool keychain profile (default: face-matching-notary)
 #   PYTHON             Python with the requirements and PyInstaller installed (default: python3)
@@ -18,21 +18,21 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-export FMT_ENTRY="${FMT_ENTRY:-desktop/app_basic.py}"
-export FMT_VERSION="${FMT_VERSION:-1.0.0}"
+export FMT_EDITION="${FMT_EDITION:-basic}"
+export FMT_VERSION="${FMT_VERSION:-1.1.0}"
 SIGN_IDENTITY="${SIGN_IDENTITY:-Developer ID Application}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-face-matching-notary}"
 PYTHON="${PYTHON:-python3}"
 
-APP_NAME="Face Matching Tool"
+if [[ "$FMT_EDITION" == pro ]]; then APP_NAME="Face Matching Tool Pro"; TAG="-Pro"; else APP_NAME="Face Matching Tool"; TAG=""; fi
 APP="dist/$APP_NAME.app"
-DMG="dist/FaceMatchingTool-$FMT_VERSION-macOS-$(uname -m).dmg"
+DMG="dist/FaceMatchingTool$TAG-$FMT_VERSION-macOS-$(uname -m).dmg"
 ENTITLEMENTS="packaging/entitlements.plist"
 SIGN=(codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY")
 
 step() { printf '\n==> %s\n' "$*"; }
 
-step "Building $APP_NAME $FMT_VERSION from $FMT_ENTRY"
+step "Building $APP_NAME $FMT_VERSION ($FMT_EDITION)"
 export PYINSTALLER_CONFIG_DIR="$ROOT/build/pyinstaller-cache"
 "$PYTHON" -m PyInstaller --noconfirm --clean --log-level WARN \
     --workpath build/pyinstaller --distpath dist packaging/face_matching.spec
