@@ -60,6 +60,12 @@ template using five landmarks, and an ArcFace embedding. The two embeddings
 are compared by cosine similarity. The models are pretrained and run with
 ONNX Runtime on the CPU. No training is involved.
 
+The engine also handles photos that often defeat face matchers: faces that
+fill the whole frame (tight portrait crops), photos turned sideways or upside
+down, phone photos in any EXIF orientation, tilted heads, very small and very
+large images, and poor lighting or blur, which are flagged rather than
+silently trusted.
+
 **Threshold 0.30.** On the LFW benchmark (6,000 pairs) the engine reaches
 99.80% accuracy; at 0.30 no false match occurred (0 of 3,000 different-person
 pairs) and 0.50% of same-person pairs were rejected.
@@ -68,8 +74,10 @@ pairs) and 0.50% of same-person pairs were rejected.
 **high** (similarity ≥ 0.40), **inconclusive** (0.20–0.40) or **low**
 (< 0.20). The band is for display only; the Match / No Match decision always
 uses the 0.30 threshold. When either image is blurry, too dark or
-overexposed, a "high" band is shown as "inconclusive", because a strong score
-on a poor image deserves a manual check.
+overexposed, the band is shown as "inconclusive" instead of "high" or "low",
+and a very small face also turns "low" into "inconclusive": a score from a
+poor image deserves a manual check, so the app never shows a confident verdict
+on an input it has flagged.
 
 See [references/references.md](references/references.md) for the
 calibration, the bands and the research behind each design choice.

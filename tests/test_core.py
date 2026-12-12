@@ -69,6 +69,21 @@ def test_tight_crop_face_fills_frame(matcher):
     assert not matcher.compare(DATA / "biden_2021.jpg", crop)["match"]
 
 
+@pytest.mark.parametrize("turn", ["ROTATE_90_CLOCKWISE", "ROTATE_180", "ROTATE_90_COUNTERCLOCKWISE"])
+def test_sideways_and_upside_down_face(matcher, turn):
+    """A rotated photo without EXIF scores like the upright one; the box stays in the input's coordinates."""
+    import cv2
+
+    upright = matcher.compare(DATA / "obama_2012.jpg", DATA / "obama_2009.jpg")
+    img = cv2.rotate(cv2.imread(str(DATA / "obama_2009.jpg")), getattr(cv2, turn))
+    r = matcher.compare(DATA / "obama_2012.jpg", img)
+    assert r["match"] and abs(r["similarity"] - upright["similarity"]) < 0.02
+    h, w = img.shape[:2]
+    x1, y1, x2, y2 = r["faces"][1]["bbox"]
+    assert 0 <= x1 < x2 <= w and 0 <= y1 < y2 <= h
+    assert not matcher.compare(DATA / "biden_2021.jpg", img)["match"]
+
+
 def test_ndarray_input_and_largest_face(matcher):
     import cv2
 
@@ -117,7 +132,10 @@ def test_confidence_band_capped_by_quality():
     assert confidence_band(0.62, [ok, ok]) == "high"
     for bad in (dark, bright, blurry):
         assert confidence_band(0.62, [ok, bad]) == "inconclusive"
-    assert confidence_band(0.10, [dark, dark]) == "low"
+    assert confidence_band(0.10, [dark, ok]) == "inconclusive"  # a poor image can hide a real match
+    assert confidence_band(0.10, [ok, ok]) == "inconclusive"  # ok is a small (40 px) face
+    sharp_big = {**ok, "face_size": 120}
+    assert confidence_band(0.10, [sharp_big, sharp_big]) == "low"
 
 
 def test_build_report_writes_pdf(matcher, tmp_path):

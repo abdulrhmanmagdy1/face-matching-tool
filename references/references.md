@@ -55,6 +55,19 @@ present, the largest one is used, and this is reported to the user.
   accuracy. A similarity transform preserves face shape (no shear), unlike a
   full affine warp.
 
+**Two robustness steps** were added after testing on real photos:
+- *Tightly cropped faces.* SCRFD misses a face that fills about 70% or more of
+  the image width, a common portrait crop. When the first pass finds no face,
+  the image is padded with a black border of half its size and searched again;
+  coordinates are mapped back. On LFW this also recovers the 17 pairs where no
+  face had been found, without changing any reported figure.
+- *Sideways and upside-down faces.* Photos rotated without EXIF orientation
+  (scans, screenshots, edited images) leave the detector working but cut the
+  ArcFace score sharply. The direction from the eyes to the mouth gives the
+  face's orientation; beyond 45 degrees the image is turned upright by 90, 180
+  or 270 degrees and detected again, so a rotated photo scores the same as the
+  upright one. Faces tilted up to 45 degrees are handled by the alignment.
+
 ## 3. Comparison metric and decision threshold
 
 **Decision.** The score is the cosine of the two L2-normalized embeddings.
@@ -108,8 +121,10 @@ three bands. The binary decision is unchanged at 0.30.
 | 0.20 – 0.40 | Inconclusive (manual review advised) | 0.8% of genuine, 0.1% of impostor pairs |
 | < 0.20 | No match | 99.9% of impostor pairs |
 
-The high band is capped at inconclusive when either face is blurry, too dark
-or overexposed (Section 4), since those checks mean the score may be unreliable.
+When either face is blurry, too dark or overexposed (Section 4), both the high
+and the low band are shown as inconclusive, and a face smaller than 50 px also
+turns low into inconclusive, since those checks mean the score may be
+unreliable in either direction.
 
 **Reproducing.** Download `lfw.tgz` and `pairs.txt` from the LFW site
 (http://vis-www.cs.umass.edu/lfw/; mirrored at
