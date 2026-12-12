@@ -52,7 +52,71 @@ p { margin: 0; }
   .workspace { grid-template-columns: 1fr; }
   .panel { position: static; }
 }
-@media (max-width: 640px) { .faces { grid-template-columns: 1fr; } }
+.stage { display: grid; gap: 16px; min-width: 0; }
+
+/* Phones keep Face 1 and Face 2 side by side, so both and the samples fit on one screen. */
+@media (max-width: 640px) {
+  body { padding: 16px 10px 24px; }
+  .top { margin-bottom: 12px; }
+  .faces { gap: 10px; }
+  .face { padding: 10px; }
+  .face h2 { margin-bottom: 8px; }
+  .face .actions { flex-direction: column; gap: 6px; }
+  .face .btn { min-height: 40px; padding: 0 8px; font-size: 14px; width: 100%; }
+  .empty { font-size: 13px; text-align: center; padding: 0 6px; }
+  .samples { padding: 12px 10px; }
+  .hint { font-size: 12.5px; margin-bottom: 10px; }
+  .sample-row { grid-template-columns: repeat(3, minmax(0, 96px)); gap: 10px; }
+  .sample { font-size: 11.5px; padding: 4px 4px 6px; gap: 4px; }
+}
+
+/* Sample photos: drag onto a face, or tap to fill the next empty one. */
+.samples {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; text-align: center;
+}
+.samples h2 { margin-bottom: 4px; }
+.hint { font-size: 13px; max-width: 560px; margin: 0 auto 12px; }
+.sample-row { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: 12px; justify-content: center; }
+.sample {
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--text);
+  background: #fff; border: 2px solid var(--border); border-radius: 10px;
+  padding: 6px 6px 8px; display: grid; gap: 6px; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  animation: bob 3.2s ease-in-out infinite;
+  transition: border-color .15s, box-shadow .15s;
+}
+.sample:nth-child(2) { animation-delay: .4s; }
+.sample:nth-child(3) { animation-delay: .8s; }
+.sample:hover, .sample:focus-visible { border-color: var(--accent); box-shadow: 0 6px 16px rgb(1 101 180 / .2); }
+.sample:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sample img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; display: block; pointer-events: none; }
+.sample.picked { opacity: .45; animation: none; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* Wider screens: a compact strip above the faces, text beside the thumbnails, so it is visible without scrolling. */
+@media (min-width: 641px) {
+  .samples { order: -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; text-align: left; padding: 12px 16px; }
+  .samples h2 { text-align: left; grid-column: 1; align-self: end; margin: 0; }
+  .hint { grid-column: 1; margin: 0; max-width: none; align-self: start; }
+  .sample-row { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: repeat(3, 84px); gap: 10px; }
+  .preview { aspect-ratio: auto; height: 340px; width: 100%; }
+}
+
+/* Drag feedback: a floating copy follows the pointer and the faces light up as targets. */
+.drag-ghost {
+  position: fixed; left: 0; top: 0; width: 72px; z-index: 10; pointer-events: none;
+  border-radius: 8px; border: 2px solid var(--accent); box-shadow: 0 10px 24px rgb(26 31 38 / .3);
+}
+body.dragging .face .preview { outline: 2px dashed var(--accent); outline-offset: 3px; animation: glow 1.2s ease-in-out infinite; }
+.face.drop-target .preview { outline: 3px solid var(--accent) !important; background: var(--accent-tint); }
+@keyframes glow { 50% { outline-color: transparent; } }
+.face.filled-now .preview { animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.96); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sample, body.dragging .face .preview, .face.filled-now .preview { animation: none; }
+}
 .placeholder { text-align: center; padding: 24px 8px; border: 1px dashed var(--border); border-radius: 8px; }
 
 .face {

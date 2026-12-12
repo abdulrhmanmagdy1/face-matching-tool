@@ -40,6 +40,7 @@ function setImage(face, file) {
     pairVersion++;
     face.node.querySelector(".filename").textContent = file.name || "Camera photo";
     face.node.classList.remove("invalid");
+    lastFilled = face.index;
     drawPreview(face, null);
     clearResult();
   };
@@ -206,9 +207,13 @@ function showResult(r) {
   showSummary(r);
   $("report-error").textContent = "";
   $("placeholder").hidden = true;
+  reveal(box);
+}
+
+// On narrow screens the panel is below the photos; bring the decision or error into view.
+function reveal(box) {
   box.hidden = false;
-  // On narrow screens the panel is below the photos; bring the decision into view.
-  if (box.getBoundingClientRect().top > innerHeight) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (box.getBoundingClientRect().bottom > innerHeight) box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // The key figures from the PDF report, so they can be read without downloading it.
@@ -265,7 +270,7 @@ function showError(text, faceIndex) {
   $("details").className = "small";
   $("summary").hidden = true;
   $("placeholder").hidden = true;
-  box.hidden = false;
+  reveal(box);
   if (faceIndex) faces[faceIndex - 1].node.classList.add("invalid");
 }
 
@@ -277,4 +282,86 @@ function clearResult() {
   faces.forEach((f) => f.node.classList.remove("invalid"));
   for (const f of faces) if (f.size) drawPreview(f, null);
   updateCompare();
+}
+
+// --- sample photos ----------------------------------------------------------
+// Pointer events cover mouse and touch with one code path (HTML5 drag and drop does not work on phones).
+
+let lastFilled = 2;  // a tap with both faces filled replaces the one not set most recently
+
+async function useSample(button, face) {
+  if (busy) return;
+  button.classList.add("picked");
+  try {
+    const res = await fetch(button.dataset.src);
+    if (!res.ok) throw new Error();
+    const name = button.dataset.src.split("/").pop();
+    setImage(face, new File([await res.blob()], name, { type: "image/jpeg" }));
+    face.node.classList.remove("filled-now");
+    void face.node.offsetWidth;  // restart the pop animation
+    face.node.classList.add("filled-now");
+  } catch {
+    showError("The sample photo could not be loaded. Check your connection and try again.");
+  } finally {
+    button.classList.remove("picked");
+  }
+}
+
+function nextFace() {
+  return faces.find((f) => !f.file) || faces[lastFilled === 1 ? 1 : 0];
+}
+
+function faceAt(x, y) {
+  const el = document.elementFromPoint(x, y)?.closest(".face");
+  return faces.find((f) => f.node === el);
+}
+
+for (const button of document.querySelectorAll(".sample")) {
+  let drag = null;  // { x, y, ghost, target, moved }
+  let suppressClick = false;
+
+  button.addEventListener("pointerdown", (e) => {
+    suppressClick = false;  // a drag that produced no click must not swallow the next tap
+    if (e.button !== 0 || busy) return;
+    drag = { x: e.clientX, y: e.clientY, ghost: null, target: null };
+    button.setPointerCapture(e.pointerId);
+  });
+
+  button.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;  // still a tap
+      drag.ghost = button.querySelector("img").cloneNode();
+      drag.ghost.className = "drag-ghost";
+      document.body.append(drag.ghost);
+      document.body.classList.add("dragging");
+    }
+    drag.ghost.style.transform = `translate(${e.clientX - 36}px, ${e.clientY - 45}px)`;
+    const target = faceAt(e.clientX, e.clientY);
+    if (target !== drag.target) {
+      drag.target?.node.classList.remove("drop-target");
+      target?.node.classList.add("drop-target");
+      drag.target = target;
+    }
+  });
+
+  const end = (e) => {
+    if (!drag) return;
+    const { ghost, target } = drag;
+    drag = null;
+    if (!ghost) return;  // a tap: the click handler takes it
+    suppressClick = true;
+    ghost.remove();
+    document.body.classList.remove("dragging");
+    target?.node.classList.remove("drop-target");
+    if (target && e.type === "pointerup") useSample(button, target);
+  };
+  button.addEventListener("pointerup", end);
+  button.addEventListener("pointercancel", end);
+
+  // Tap, click or keyboard: fill the next empty face.
+  button.addEventListener("click", () => {
+    if (suppressClick) { suppressClick = false; return; }
+    useSample(button, nextFace());
+  });
 }
