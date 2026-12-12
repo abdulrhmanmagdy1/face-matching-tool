@@ -1,0 +1,117 @@
+name: Build Windows
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["assets/**", "core/**", "desktop/**", "packaging/**", "requirements.txt", ".github/workflows/build-windows.yml"]
+  workflow_dispatch:
+    inputs:
+      entry:
+        description: Entry script
+        default: desktop/app_basic.py
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      FMT_ENTRY: ${{ inputs.entry || 'desktop/app_basic.py' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Set version
+        shell: pwsh
+        run: |
+          $v = python -c "import core; print(core.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "Could not read core.__version__" }
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME.TrimStart("v") -ne $v) {
+            throw "Tag $env:GITHUB_REF_NAME does not match core.__version__ $v"
+          }
+          "FMT_VERSION=$v" >> $env:GITHUB_ENV
+
+      # The spec downloads and verifies the models into this cache when it is empty.
+      - name: Cache face models
+        uses: actions/cache@v4
+        with:
+          path: ~/.face-matching-tool/models
+          key: face-models-${{ hashFiles('core/models.py') }}
+
+      - name: Build
+        run: pyinstaller --noconfirm --clean packaging/face_matching.spec
+
+      # Stable asset names so releases/latest/download/<name> links keep working.
+      - name: Package zip
+        run: 7z a -tzip -mx=7 dist\FaceMatchingTool-windows.zip ".\dist\Face Matching Tool"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp "/DAppVersion=$env:FMT_VERSION" packaging\windows_installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\fmt"
+          $p = Start-Process dist\FaceMatchingTool-windows-setup.exe -Wait -PassThru `
+               -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=`"$dir`""
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          "INSTALLED_EXE=$dir\Face Matching Tool.exe" >> $env:GITHUB_ENV
+
+      - name: Smoke test the installed app
+        shell: pwsh
+        run: |
+          $exe = $env:INSTALLED_EXE
+          $cases = @(
+            @{ b = "tests\data\obama_2012.jpg"; expected = 0 },
+            @{ b = "tests\data\biden_2021.jpg"; expected = 1 }
+          )
+          foreach ($c in $cases) {
+            $p = Start-Process -FilePath $exe -Wait -PassThru -NoNewWindow `
+                 -ArgumentList "--self-test", "tests\data\obama_2009.jpg", $c.b
+            Get-Content self-test.txt
+            if ($p.ExitCode -ne $c.expected) {
+              throw "Self-test with $($c.b): exit code $($p.ExitCode), expected $($c.expected)"
+            }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FaceMatchingTool-windows
+          path: |
+            dist/FaceMatchingTool-windows-setup.exe
+            dist/FaceMatchingTool-windows.zip
+          compression-level: 0
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FaceMatchingTool-windows
+          path: dist
+
+      # Draft: it is published after the macOS DMG is uploaded (see packaging/README.md).
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          draft: true
+          files: |
+            dist/FaceMatchingTool-windows-setup.exe
+            dist/FaceMatchingTool-windows.zip
