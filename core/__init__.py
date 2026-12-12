@@ -1,6 +1,6 @@
 """Face matching engine: SCRFD detection + ArcFace verification on onnxruntime."""
 
-__version__ = "1.0.0"  # defined before the imports below: report.py reads it
+__version__ = "1.1.0"  # defined before the imports below: report.py reads it
 
 from .errors import FaceError
 from .matcher import THRESHOLD, FaceMatcher, confidence_band

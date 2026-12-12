@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Face Matching Tool — Download for macOS and Windows</title>
-  <meta name="description" content="Compare two face photos and get a clear Match or No Match decision. Free desktop app for macOS and Windows, or try it online.">
+  <meta name="description" content="Compare two face photos and get a clear Match or No Match decision. Free desktop app for macOS and Windows in Basic and Pro editions, or try it online.">
   <meta property="og:title" content="Face Matching Tool">
   <meta property="og:description" content="Compare two face photos and get a clear Match or No Match decision.">
   <meta property="og:image" content="https://abdulrhmanmagdy1.github.io/face-matching-tool/screenshot.jpg">
@@ -43,27 +43,23 @@
     .hero h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.02em; }
     .hero > p { font-size: 19px; color: var(--muted); margin: 0 auto; max-width: 620px; }
 
-    .downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 760px; margin: 32px auto 0; }
-    .card {
-      position: relative;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
-      background: var(--panel);
-      display: flex; flex-direction: column; gap: 10px;
+    .edition {
+      border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
+      padding: 28px; margin: 28px auto 0; max-width: 820px; text-align: left;
     }
-    .card { text-align: left; }
-    .card.detected { border: 2px solid var(--accent); background: #fff; padding: 23px; }
-    .badge {
-      position: absolute; top: -12px; left: 20px;
-      background: var(--accent); color: #fff;
-      font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px;
-    }
-    .card h2 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 10px; }
-    .card h2 svg { width: 22px; height: 22px; flex: none; }
-    .req { color: var(--muted); font-size: 14px; margin: 0; }
-    .meta { color: var(--muted); font-size: 13px; margin: 0; }
-    .note { font-size: 13px; color: var(--muted); margin: 4px 0 0; border-top: 1px solid var(--border); padding-top: 10px; }
+    .edition.pro { border: 2px solid var(--accent); background: #fff; padding: 27px; }
+    .edition header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .edition h2 { font-size: 24px; margin: 0; }
+    .tag { font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+           color: var(--accent); background: var(--accent-tint); padding: 3px 10px; border-radius: 99px; }
+    .edition .lead { color: var(--muted); margin: 8px 0 0; }
+    .edition ul { margin: 16px 0 0; padding-left: 22px; columns: 2; column-gap: 32px; }
+    .edition li { margin: 0 0 6px; break-inside: avoid; }
+    .edition .plus { font-weight: 600; margin: 16px 0 0; }
+    .edition .plus + ul { margin-top: 8px; }
+    .buttons { display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0 0; }
+    .buttons .btn { flex: 1 1 200px; padding: 0 14px; white-space: nowrap; }
+    .meta { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -75,12 +71,14 @@
     .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn.secondary { background: #fff; color: var(--accent); }
     .btn.secondary:hover { background: var(--accent-tint); }
-    .btn svg { width: 18px; height: 18px; }
+    .btn svg { width: 18px; height: 18px; flex: none; }
 
+    .notes { max-width: 820px; margin: 20px auto 0; padding: 0 4px; color: var(--muted); font-size: 14px; text-align: left; }
+    .notes p { margin: 4px 0; }
     .alt { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 28px 0 0; }
     .hero > .phone-note { text-align: center; color: var(--muted); font-size: 14px; margin: 24px 0 0; }
 
-    figure.shot { margin: 56px auto 0; max-width: 960px; }
+    figure.shot { margin: 56px auto; max-width: 960px; }
     figure.shot img {
       width: 100%; height: auto; display: block;
       border: 1px solid var(--border); border-radius: 12px;
@@ -88,17 +86,14 @@
     }
     figure.shot figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 12px; }
 
-    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 56px 0; padding: 0; list-style: none; }
-    .features h3 { font-size: 16px; margin: 0 0 4px; }
-    .features p { margin: 0; color: var(--muted); font-size: 15px; }
-
     footer { border-top: 1px solid var(--border); padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
     footer p { margin: 4px 0; }
 
     @media (max-width: 420px) { nav a:last-child { display: none; } }
     @media (max-width: 720px) {
-      .downloads, .features { grid-template-columns: 1fr; }
-      .downloads { gap: 24px; }
+      .edition ul { columns: 1; }
+      .edition { padding: 20px; }
+      .edition.pro { padding: 19px; }
       .hero { padding-top: 40px; }
     }
   </style>
@@ -122,37 +117,49 @@
       <h1>Face Matching Tool</h1>
       <p>Compare two face photos and get a clear Match or No Match decision, with a similarity score you can explain.</p>
 
-      <div class="downloads">
-        <article class="card" id="card-mac">
-          <h2>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.6-4.1zM14 5.2c.7-.8 1.2-2 1-3.2-1 0-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4z"/></svg>
-            macOS
-          </h2>
-          <p class="req">Requires Apple silicon (M1 or later). On an Intel Mac, use <a href="https://face-matching-121313629955.us-central1.run.app">Try online</a>.</p>
-          <a class="btn" id="dl-mac" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-mac.dmg">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-            Download for macOS
-          </a>
-          <p class="meta">Disk image (.dmg) · about 270 MB</p>
-          <p class="note">Signed and notarized by Apple. Open the disk image and drag the app to Applications.</p>
-        </article>
+      <section class="edition" aria-labelledby="basic-title">
+        <header><h2 id="basic-title">Face Matching Tool</h2><span class="tag">Basic</span></header>
+        <p class="lead">The core app. It covers the full verification workflow and nothing more, with a clean, simple interface.</p>
+        <ul>
+          <li>Select a Face 1 image and a Face 2 image</li>
+          <li>Preview both images side by side</li>
+          <li>Face detection and 1:1 face verification</li>
+          <li>Clear <strong>Match</strong> / <strong>No Match</strong> result with similarity score</li>
+          <li>Clear messages for invalid images and photos with no detectable face</li>
+          <li>Runs fully offline; the face models are included</li>
+        </ul>
+        <div class="buttons">
+          <a class="btn" data-os="mac" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-mac.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.6-4.1zM14 5.2c.7-.8 1.2-2 1-3.2-1 0-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4z"/></svg> Download for macOS</a>
+          <a class="btn" data-os="win" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows-setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg> Download for Windows</a>
+        </div>
+        <p class="meta">macOS disk image (.dmg) or Windows installer (.exe), about 250 MB each · <a href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows.zip">Portable Windows .zip</a></p>
+      </section>
 
-        <article class="card" id="card-win">
-          <h2>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>
-            Windows
-          </h2>
-          <p class="req">Windows 10 or later, 64-bit</p>
-          <a class="btn" id="dl-win" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows-setup.exe">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-            Download for Windows
-          </a>
-          <p class="meta">Installer (.exe) · about 270 MB · <a id="dl-win-zip" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-windows.zip">Portable .zip</a></p>
-          <p class="note">If Windows SmartScreen appears, select <strong>More info</strong> and then <strong>Run anyway</strong>.</p>
-        </article>
+      <section class="edition pro" aria-labelledby="pro-title">
+        <header><h2 id="pro-title">Face Matching Tool Pro</h2><span class="tag">Pro</span></header>
+        <p class="lead">For reviewing results in depth and keeping a record of each comparison.</p>
+        <p class="plus">Everything in Basic, plus:</p>
+        <ul>
+          <li>Confidence band: high confidence, inconclusive or low</li>
+          <li>Detected face box and five landmarks drawn on each photo</li>
+          <li>Image-quality warnings: small, blurry, dark, overexposed or turned faces, and several faces in one photo</li>
+          <li>Camera capture as an alternative to choosing a file</li>
+          <li>One-page PDF report with both images, the decision and SHA-256 image fingerprints</li>
+        </ul>
+        <div class="buttons">
+          <a class="btn" data-os="mac" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-Pro-mac.dmg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.6-4.1zM14 5.2c.7-.8 1.2-2 1-3.2-1 0-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4z"/></svg> Download for macOS</a>
+          <a class="btn" data-os="win" href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-Pro-windows-setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg> Download for Windows</a>
+          <a class="btn secondary" data-os="web" href="https://face-matching-121313629955.us-central1.run.app"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-9 9h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg> Try Pro online</a>
+        </div>
+        <p class="meta">macOS disk image (.dmg) or Windows installer (.exe), about 250 MB each · <a href="https://github.com/abdulrhmanmagdy1/face-matching-tool/releases/latest/download/FaceMatchingTool-Pro-windows.zip">Portable Windows .zip</a></p>
+      </section>
+
+      <div class="notes">
+        <p><strong>macOS:</strong> requires Apple silicon (M1 or later); signed and notarized by Apple. Open the disk image and drag the app to Applications. On an Intel Mac, use <a href="https://face-matching-121313629955.us-central1.run.app">Try online</a>.</p>
+        <p><strong>Windows:</strong> Windows 10 or later, 64-bit. If SmartScreen appears, select <strong>More info</strong> and then <strong>Run anyway</strong>. Both editions can be installed side by side.</p>
       </div>
 
-      <p class="phone-note" id="phone-note" hidden>The desktop app runs on macOS and Windows. On a phone or tablet, use the online version.</p>
+      <p class="phone-note" id="phone-note" hidden>The desktop app runs on macOS and Windows. On a phone or tablet, use Try Pro online below.</p>
 
       <div class="alt">
         <a class="btn secondary" id="try-online" href="https://face-matching-121313629955.us-central1.run.app">Try it online</a>
@@ -162,56 +169,36 @@
 
     <figure class="shot">
       <img src="screenshot.jpg" width="1400" height="745"
-           alt="The desktop app comparing two portrait photos of the same man. Each photo shows the detected face outlined with five landmark points, and the result panel reads Match, High confidence, similarity 79.8 percent, with no image quality issues found.">
-      <figcaption>Each detected face is outlined, and every decision shows its similarity, distance and threshold.</figcaption>
+           alt="Face Matching Tool Pro comparing two portrait photos of the same man. Each photo shows the detected face outlined with five landmark points, and the result panel reads Match, High confidence, similarity 79.8 percent, with no image quality issues found.">
+      <figcaption>Face Matching Tool Pro: each detected face is outlined with its landmarks, next to the decision and confidence band.</figcaption>
     </figure>
 
-    <ul class="features">
-      <li>
-        <h3>Clear decision</h3>
-        <p>Match or No Match from ArcFace embeddings, with a confidence band and the numbers behind it.</p>
-      </li>
-      <li>
-        <h3>Quality checks</h3>
-        <p>Warnings for small, blurry, dark or turned faces, so unreliable inputs are easy to spot.</p>
-      </li>
-      <li>
-        <h3>PDF report</h3>
-        <p>A one-page report with both images, the decision and image fingerprints for your records.</p>
-      </li>
-    </ul>
   </main>
 
   <footer>
     <div class="wrap">
-      <p>Version 1.0.0 · Released under the <a href="https://github.com/abdulrhmanmagdy1/face-matching-tool/blob/main/LICENSE">MIT License</a>.</p>
+      <p>Version 1.1.0 · Released under the <a href="https://github.com/abdulrhmanmagdy1/face-matching-tool/blob/main/LICENSE">MIT License</a>.</p>
       <p>The pretrained face models come from the InsightFace model zoo and are licensed for non-commercial research use only.</p>
     </div>
   </footer>
 
   <script>
-    // Highlight the visitor's platform; the other download stays visible as a secondary button.
+    // Make the visitor's platform the primary button in each edition; the other stays visible as secondary.
     const ua = navigator.userAgent;
     const os = /iPhone|iPad|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? "phone"
       : /Win/.test(ua) ? "win" : /Mac/.test(ua) ? "mac" : null;
     if (os === "phone") {
-      // One primary action on phones: the online version, shown before the desktop downloads.
+      // On phones the single primary action is Try Pro online; a note above the editions explains why.
       const note = document.getElementById("phone-note");
-      const tryOnline = document.getElementById("try-online");
-      const row = document.createElement("div");
-      row.className = "alt";
-      row.append(tryOnline);
-      tryOnline.classList.remove("secondary");
-      document.querySelector(".downloads").before(note, row);
+      document.querySelector(".edition").before(note);
       note.hidden = false;
-      document.getElementById("dl-mac").classList.add("secondary");
-      document.getElementById("dl-win").classList.add("secondary");
-    } else if (os) {
-      const [mine, other] = os === "mac" ? ["mac", "win"] : ["win", "mac"];
-      const card = document.getElementById("card-" + mine);
-      card.classList.add("detected");
-      card.insertAdjacentHTML("afterbegin", '<span class="badge">Recommended for this computer</span>');
-      document.getElementById("dl-" + other).classList.add("secondary");
+      document.querySelector("[data-os=web]").classList.remove("secondary");
+    }
+    if (os) {
+      for (const btn of document.querySelectorAll(".buttons .btn:not([data-os=web])")) {
+        if (os === "phone" || btn.dataset.os !== os) btn.classList.add("secondary");
+        else btn.parentElement.prepend(btn);
+      }
     }
   </script>
 </body>

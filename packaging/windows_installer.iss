@@ -1,16 +1,26 @@
 ; Inno Setup script for the Windows installer. Built in CI:
-;   iscc /DAppVersion=1.0.0 packaging\windows_installer.iss
-; Packs the PyInstaller onedir output (dist\Face Matching Tool) into
-; dist\FaceMatchingTool-windows-setup.exe.
+;   iscc /DAppVersion=1.1.0 packaging\windows_installer.iss          (basic)
+;   iscc /DAppVersion=1.1.0 /DPro packaging\windows_installer.iss    (pro)
+; Packs the PyInstaller onedir output (dist\<AppName>) into
+; dist\FaceMatchingTool-windows-setup.exe or dist\FaceMatchingTool-Pro-windows-setup.exe.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
-#define AppName "Face Matching Tool"
-#define AppExe "Face Matching Tool.exe"
+; Separate AppIds, so both editions install side by side.
+#ifdef Pro
+  #define AppName "Face Matching Tool Pro"
+  #define AppIdStr "{{9E2A41D7-3C5B-4F8E-A1D6-7B3C5E9F2A18}"
+  #define SetupName "FaceMatchingTool-Pro-windows-setup"
+#else
+  #define AppName "Face Matching Tool"
+  #define AppIdStr "{{6B0F3C52-8A1E-4C7B-9D2E-3F5A7C9B1D40}"
+  #define SetupName "FaceMatchingTool-windows-setup"
+#endif
+#define AppExe AppName + ".exe"
 
 [Setup]
-AppId={{6B0F3C52-8A1E-4C7B-9D2E-3F5A7C9B1D40}
+AppId={#AppIdStr}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=Abdulrhman Magdy
@@ -23,7 +33,7 @@ DisableProgramGroupPage=yes
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 OutputDir=..\dist
-OutputBaseFilename=FaceMatchingTool-windows-setup
+OutputBaseFilename={#SetupName}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2
